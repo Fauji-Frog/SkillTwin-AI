@@ -8,7 +8,9 @@ const Skill = require('../models/Skill');
 const StudentSkill = require('../models/StudentSkill');
 const Evidence = require('../models/Evidence');
 const EvidenceChunk = require('../models/EvidenceChunk');
+const StudentProfile = require('../models/StudentProfile');
 const { extractTextFromFile, extractSkillsFromText, runGapAnalysis } = require('../services/aiService');
+const { evaluateEligibility, ELIGIBILITY_GUIDE_NOTE } = require('../services/eligibilityService');
 const { ensureSkillsCatalog } = require('../services/skillCatalogService');
 const { readDb, writeDb, generateId } = require('../services/store');
 
@@ -422,6 +424,9 @@ exports.analyzeSkillGap = async (req, res, next) => {
         (e) => e.studentProfileId === profileId && e.status === 'processed'
       );
       const evidenceChunks = (db.evidenceChunks || []).filter((c) => c.studentProfileId === profileId);
+      const studentProfile = (db.profiles || []).find(
+        (p) => (p.id || p._id) === profileId || p.userId === req.user.id
+      );
 
       // Perform genuine evidence-grounded RAG gap analysis
       const analysis = runGapAnalysis({
@@ -430,6 +435,10 @@ exports.analyzeSkillGap = async (req, res, next) => {
         studentEvidences,
         evidenceChunks
       });
+
+      const profileChecks = circular.profileRequirements
+        ? evaluateEligibility(studentProfile || {}, circular.profileRequirements)
+        : [];
 
       const reportId = generateId();
       const report = {
@@ -447,7 +456,8 @@ exports.analyzeSkillGap = async (req, res, next) => {
         gapCount: analysis.gapCount,
         durationMs: analysis.durationMs || 0,
         items: analysis.items,
-        disclaimer: 'This report is an AI-generated guidance tool based on your uploaded evidence. It does not represent an official hiring or accreditation decision.',
+        profileChecks,
+        disclaimer: `${ELIGIBILITY_GUIDE_NOTE} This report is an AI-generated tool based on your profile and uploaded evidence.`,
         createdAt: new Date().toISOString()
       };
 
@@ -495,6 +505,7 @@ exports.analyzeSkillGap = async (req, res, next) => {
     const studentSkills = await StudentSkill.find({ studentProfileId: profileId }).populate('skillId');
     const studentEvidences = await Evidence.find({ studentProfileId: profileId, status: 'processed' });
     const evidenceChunks = await EvidenceChunk.find({ studentProfileId: profileId });
+    const studentProfile = await StudentProfile.findById(profileId);
 
     const analysis = runGapAnalysis({
       requirements: reqs,
@@ -502,6 +513,10 @@ exports.analyzeSkillGap = async (req, res, next) => {
       studentEvidences,
       evidenceChunks
     });
+
+    const profileChecks = circular.profileRequirements
+      ? evaluateEligibility(studentProfile ? studentProfile.toObject({ virtuals: true }) : {}, circular.profileRequirements)
+      : [];
 
     const report = await SkillGapReport.create({
       studentProfileId: profileId,
@@ -515,7 +530,8 @@ exports.analyzeSkillGap = async (req, res, next) => {
       missingCount: analysis.missingCount,
       gapCount: analysis.gapCount,
       durationMs: analysis.durationMs || 0,
-      items: analysis.items
+      items: analysis.items,
+      profileChecks
     });
 
     circular.status = 'analyzed';
