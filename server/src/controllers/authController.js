@@ -5,6 +5,7 @@ const env = require('../config/env');
 const User = require('../models/User');
 const StudentProfile = require('../models/StudentProfile');
 const { readDb, writeDb, generateId } = require('../services/store');
+const { computeTotalExperienceMonths } = require('../utils/experienceUtils');
 
 const isMongoReady = () => mongoose.connection && mongoose.connection.readyState === 1 && process.env.DB_FALLBACK !== 'true';
 
@@ -74,6 +75,10 @@ exports.register = async (req, res, next) => {
         batch: '',
         section: '',
         careerInterests: [],
+        major: '',
+        degreeLevel: '',
+        degreeProgram: '',
+        experience: [],
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString()
       };
@@ -309,11 +314,21 @@ exports.getMe = async (req, res, next) => {
     if (!isMongoReady()) {
       const db = readDb();
       const profile = db.profiles.find((p) => p.userId === req.user.id);
+      const formattedProfile = profile
+        ? {
+            ...profile,
+            major: profile.major || '',
+            degreeLevel: profile.degreeLevel || '',
+            degreeProgram: profile.degreeProgram || '',
+            experience: Array.isArray(profile.experience) ? profile.experience : [],
+            totalExperienceMonths: computeTotalExperienceMonths(profile.experience)
+          }
+        : null;
       return res.status(200).json({
         success: true,
         data: {
           user: req.user,
-          profile: profile || null
+          profile: formattedProfile
         }
       });
     }

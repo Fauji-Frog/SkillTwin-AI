@@ -1,4 +1,46 @@
 const mongoose = require('mongoose');
+const { computeTotalExperienceMonths } = require('../utils/experienceUtils');
+
+const experienceEntrySchema = new mongoose.Schema(
+  {
+    title: {
+      type: String,
+      required: true,
+      trim: true,
+      maxlength: 120
+    },
+    organization: {
+      type: String,
+      trim: true,
+      maxlength: 120,
+      default: ''
+    },
+    type: {
+      type: String,
+      enum: ['job', 'internship', 'freelance', 'project'],
+      default: 'project'
+    },
+    startDate: {
+      type: Date,
+      required: true
+    },
+    endDate: {
+      type: Date,
+      default: null
+    },
+    isCurrent: {
+      type: Boolean,
+      default: false
+    },
+    description: {
+      type: String,
+      trim: true,
+      maxlength: 500,
+      default: ''
+    }
+  },
+  { _id: true }
+);
 
 const studentProfileSchema = new mongoose.Schema(
   {
@@ -28,11 +70,38 @@ const studentProfileSchema = new mongoose.Schema(
     careerInterests: {
       type: [String],
       default: []
+    },
+    major: {
+      type: String,
+      trim: true,
+      maxlength: 120,
+      default: ''
+    },
+    degreeLevel: {
+      type: String,
+      enum: ['Diploma', 'Bachelor', 'Master', 'PhD', ''],
+      default: ''
+    },
+    degreeProgram: {
+      type: String,
+      trim: true,
+      maxlength: 160,
+      default: ''
+    },
+    experience: {
+      type: [experienceEntrySchema],
+      default: []
     }
   },
   {
-    timestamps: true
+    timestamps: true,
+    toJSON: { virtuals: true },
+    toObject: { virtuals: true }
   }
 );
+
+studentProfileSchema.virtual('totalExperienceMonths').get(function () {
+  return computeTotalExperienceMonths(this.experience);
+});
 
 module.exports = mongoose.models.StudentProfile || mongoose.model('StudentProfile', studentProfileSchema);
