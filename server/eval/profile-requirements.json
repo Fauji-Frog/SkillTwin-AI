@@ -1,0 +1,266 @@
+[
+  {
+    "id": "bd-cse-swe-eee-2yr",
+    "text": "Junior Backend Engineer — Dhaka\nRequirements:\n- B.Sc. in CSE/SWE/EEE from a reputed university.\n- Minimum 2 years of experience in Node.js and REST APIs.",
+    "expected": {
+      "allowedMajors": [
+        "Computer Science and Engineering",
+        "Software Engineering",
+        "Electrical and Electronic Engineering"
+      ],
+      "minDegreeLevel": "Bachelor",
+      "minExperienceYears": 2
+    }
+  },
+  {
+    "id": "bd-fresh-graduates-cse",
+    "text": "Associate Software Developer. B.Sc. in Computer Science and Engineering. Fresh graduates are encouraged to apply.",
+    "expected": {
+      "allowedMajors": ["Computer Science and Engineering"],
+      "minDegreeLevel": "Bachelor",
+      "minExperienceYears": 0
+    }
+  },
+  {
+    "id": "bd-any-discipline-range",
+    "text": "Management Trainee (Tech Ops). Bachelor's degree in any discipline. 1-3 years of relevant experience.",
+    "expected": {
+      "allowedMajors": [],
+      "minDegreeLevel": "Bachelor",
+      "minExperienceYears": 1
+    }
+  },
+  {
+    "id": "cs-or-related-field",
+    "text": "Full-Stack Developer needed. Degree in Computer Science or related field. At least 3 years experience with React and Express.",
+    "expected": {
+      "allowedMajors": [],
+      "minDegreeLevel": null,
+      "minExperienceYears": 3
+    }
+  },
+  {
+    "id": "swe-or-equivalent",
+    "text": "Backend Engineer: degree in Software Engineering or equivalent. 2+ years of hands-on experience in backend systems.",
+    "expected": {
+      "allowedMajors": ["Software Engineering"],
+      "minDegreeLevel": null,
+      "minExperienceYears": 2
+    }
+  },
+  {
+    "id": "msc-ds-ai-1yr",
+    "text": "Data Scientist role. Master's degree (M.Sc.) in Data Science or Artificial Intelligence. Minimum 1 year of industry experience.",
+    "expected": {
+      "allowedMajors": ["Data Science", "Artificial Intelligence"],
+      "minDegreeLevel": "Master",
+      "minExperienceYears": 1
+    }
+  },
+  {
+    "id": "diploma-ict-6mo",
+    "text": "Junior Network & Systems Support. Diploma in ICT required. Minimum 6 months of work experience.",
+    "expected": {
+      "allowedMajors": ["Information and Communication Technology"],
+      "minDegreeLevel": "Diploma",
+      "minExperienceYears": 0.5
+    }
+  },
+  {
+    "id": "phd-ai-5yr",
+    "text": "Principal ML Researcher. PhD in Artificial Intelligence. 5+ years of research experience in deep learning.",
+    "expected": {
+      "allowedMajors": ["Artificial Intelligence"],
+      "minDegreeLevel": "PhD",
+      "minExperienceYears": 5
+    }
+  },
+  {
+    "id": "no-experience-freshers-cse-swe-ict",
+    "text": "Trainee Programmer. Bachelor degree in CSE, SWE, or ICT. No experience required; freshers can apply.",
+    "expected": {
+      "allowedMajors": [
+        "Computer Science and Engineering",
+        "Software Engineering",
+        "Information and Communication Technology"
+      ],
+      "minDegreeLevel": "Bachelor",
+      "minExperienceYears": 0
+    }
+  },
+  {
+    "id": "messy-bullets-cse-swe",
+    "text": "JOB OPENING: Platform Engineer\n• Qualification:\n  * BSc in C.S.E / S.W.E\n  * Experience:   2 - 4   years in Node.js\n  * 4-year undergraduate degree preferred",
+    "expected": {
+      "allowedMajors": ["Computer Science and Engineering", "Software Engineering"],
+      "minDegreeLevel": "Bachelor",
+      "minExperienceYears": 2
+    }
+  },
+  {
+    "id": "skills-only-no-profile-reqs",
+    "text": "Looking for a skilled React & Node.js developer to build REST APIs, Docker deployments, and MongoDB schemas.",
+    "expected": {
+      "allowedMajors": [],
+      "minDegreeLevel": null,
+      "minExperienceYears": null
+    }
+  },
+  {
+    "id": "4-year-degree-no-experience-trap",
+    "text": "Junior Frontend Engineer. Must have completed a 4-year Bachelor's degree in Computer Science & Engineering. Strong React and Tailwind CSS skills.",
+    "expected": {
+      "allowedMajors": ["Computer Science and Engineering"],
+      "minDegreeLevel": "Bachelor",
+      "minExperienceYears": null
+    }
+  },
+  {
+    "id": "it-team-java-se-trap",
+    "text": "Join our IT team as a backend developer working with Java SE and Spring Boot. Bachelor's degree in any discipline required.",
+    "expected": {
+      "allowedMajors": [],
+      "minDegreeLevel": "Bachelor",
+      "minExperienceYears": null
+    }
+  },
+  {
+    "id": "bsc-msc-eee-ete-ece",
+    "text": "Embedded Systems Engineer. B.Sc. or M.Sc. in EEE, ETE, or ECE. At least 1.5 years of embedded firmware experience.",
+    "expected": {
+      "allowedMajors": [
+        "Electrical and Electronic Engineering",
+        "Electronics and Telecommunication Engineering",
+        "Electronics and Communication Engineering"
+      ],
+      "minDegreeLevel": "Bachelor",
+      "minExperienceYears": 1.5
+    }
+  },
+  {
+    "id": "master-or-phd-stat-math",
+    "text": "Quantitative Analyst. Master's or PhD in Statistics or Mathematics. Minimum 3 years of quantitative modeling experience.",
+    "expected": {
+      "allowedMajors": ["Statistics", "Mathematics"],
+      "minDegreeLevel": "Master",
+      "minExperienceYears": 3
+    }
+  },
+  {
+    "id": "bba-mba-mis-fresher",
+    "text": "Business Systems Analyst. BBA or MBA in MIS. 0-2 years of experience (freshers welcome).",
+    "expected": {
+      "allowedMajors": ["Management Information Systems"],
+      "minDegreeLevel": "Bachelor",
+      "minExperienceYears": 0
+    }
+  },
+  {
+    "id": "cyber-security-2yr",
+    "text": "Security Operations Analyst. Bachelor's degree in Cyber Security or Information Security. 2 years of SOC experience.",
+    "expected": {
+      "allowedMajors": ["Cyber Security"],
+      "minDegreeLevel": "Bachelor",
+      "minExperienceYears": 2
+    }
+  },
+  {
+    "id": "btech-cis-it-word-number",
+    "text": "Systems Engineer. B.Tech in CIS or IT. Minimum two years of work experience in cloud operations.",
+    "expected": {
+      "allowedMajors": ["Computing and Information Systems", "Information Technology"],
+      "minDegreeLevel": "Bachelor",
+      "minExperienceYears": 2
+    }
+  },
+  {
+    "id": "msc-physics-18-months",
+    "text": "Simulation Engineer. M.Sc. in Physics or Applied Mathematics. At least 18 months of industry experience.",
+    "expected": {
+      "allowedMajors": ["Physics", "Mathematics"],
+      "minDegreeLevel": "Master",
+      "minExperienceYears": 1.5
+    }
+  },
+  {
+    "id": "cse-swe-or-related-discipline",
+    "text": "Software Engineer I. B.Sc. in Computer Science, Software Engineering, or related discipline. Freshers are welcome to apply.",
+    "expected": {
+      "allowedMajors": [],
+      "minDegreeLevel": "Bachelor",
+      "minExperienceYears": 0
+    }
+  },
+  {
+    "id": "honours-any-relevant-field-3yr",
+    "text": "IT Project Coordinator.\n• Qualifications: Honours degree in any relevant field.\n• Experience: 3+ yrs in agile project delivery.",
+    "expected": {
+      "allowedMajors": [],
+      "minDegreeLevel": "Bachelor",
+      "minExperienceYears": 3
+    }
+  },
+  {
+    "id": "diploma-or-bsc-eee",
+    "text": "Electrical Maintenance Engineer. Required: Diploma or B.Sc. in EEE. At least 1 year of hands-on experience.",
+    "expected": {
+      "allowedMajors": ["Electrical and Electronic Engineering"],
+      "minDegreeLevel": "Diploma",
+      "minExperienceYears": 1
+    }
+  },
+  {
+    "id": "master-no-major-4yr",
+    "text": "Enterprise Architect. Master's degree or higher required. Minimum 4 years of experience in enterprise architecture.",
+    "expected": {
+      "allowedMajors": [],
+      "minDegreeLevel": "Master",
+      "minExperienceYears": 4
+    }
+  },
+  {
+    "id": "fresh-graduates-any-background",
+    "text": "Junior QA Tester. Open to fresh graduates from any background. No prior experience needed.",
+    "expected": {
+      "allowedMajors": [],
+      "minDegreeLevel": null,
+      "minExperienceYears": 0
+    }
+  },
+  {
+    "id": "cse-cs-comp-eng-0plus",
+    "text": "Software Developer Trainee. B.Sc. in CSE/CS/Computer Engineering. 0+ years of experience.",
+    "expected": {
+      "allowedMajors": ["Computer Science and Engineering"],
+      "minDegreeLevel": "Bachelor",
+      "minExperienceYears": 0
+    }
+  },
+  {
+    "id": "phd-data-science-5yr",
+    "text": "Lead Research Scientist. Ph.D. in Data Science. At least 5 years experience in statistical modeling.",
+    "expected": {
+      "allowedMajors": ["Data Science"],
+      "minDegreeLevel": "PhD",
+      "minExperienceYears": 5
+    }
+  },
+  {
+    "id": "negated-fresher-with-2yr",
+    "text": "Senior Backend Developer. B.Sc. in CSE/SWE. Minimum 2 years of experience (freshers need not apply).",
+    "expected": {
+      "allowedMajors": ["Computer Science and Engineering", "Software Engineering"],
+      "minDegreeLevel": "Bachelor",
+      "minExperienceYears": 2
+    }
+  },
+  {
+    "id": "bba-business-admin-1yr",
+    "text": "Product Analyst. BBA in Business Administration. Minimum 1 year experience in product analytics.",
+    "expected": {
+      "allowedMajors": ["Business Administration"],
+      "minDegreeLevel": "Bachelor",
+      "minExperienceYears": 1
+    }
+  }
+]
