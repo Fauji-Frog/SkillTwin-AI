@@ -11,10 +11,30 @@ const EvidenceChunk = require('../models/EvidenceChunk');
 const StudentProfile = require('../models/StudentProfile');
 const { extractTextFromFile, extractSkillsFromText, runGapAnalysis } = require('../services/aiService');
 const { evaluateEligibility, ELIGIBILITY_GUIDE_NOTE } = require('../services/eligibilityService');
+const { extractProfileRequirements, VALID_DEGREE_LEVELS } = require('../services/requirementExtractor');
+const { normalizeMajor } = require('../utils/majorAliases');
 const { ensureSkillsCatalog } = require('../services/skillCatalogService');
 const { readDb, writeDb, generateId } = require('../services/store');
 
 const isMongoReady = () => mongoose.connection && mongoose.connection.readyState === 1 && process.env.DB_FALLBACK !== 'true';
+
+function normalizeProfileRequirements(raw = {}) {
+  const safe = raw && typeof raw === 'object' ? raw : {};
+  const src = safe.sourceText && typeof safe.sourceText === 'object' ? safe.sourceText : {};
+  return {
+    allowedMajors: Array.isArray(safe.allowedMajors) ? safe.allowedMajors.filter((m) => typeof m === 'string' && m.trim()) : [],
+    minDegreeLevel: VALID_DEGREE_LEVELS.includes(safe.minDegreeLevel) ? safe.minDegreeLevel : null,
+    minExperienceYears:
+      safe.minExperienceYears !== null && safe.minExperienceYears !== undefined && Number.isFinite(Number(safe.minExperienceYears))
+        ? Number(safe.minExperienceYears)
+        : null,
+    sourceText: {
+      major: typeof src.major === 'string' ? src.major : '',
+      degree: typeof src.degree === 'string' ? src.degree : '',
+      experience: typeof src.experience === 'string' ? src.experience : ''
+    }
+  };
+}
 
 /**
  * FR-08: Submit Job Circular (via text paste OR PDF/DOCX file upload)
@@ -75,6 +95,8 @@ exports.submitCircular = async (req, res, next) => {
       };
 
       const detected = extractSkillsFromText(rawText, db.skills || []);
+      const profileRequirements = await extractProfileRequirements(rawText);
+      circular.profileRequirements = profileRequirements;
 
       // Never automatically set confirmed: true without explicit user confirmation!
       const requirements = detected.map((s) => ({
@@ -107,13 +129,15 @@ exports.submitCircular = async (req, res, next) => {
     // Mongoose persistence
     const catalog = await Skill.find({ isActive: true });
     const detected = extractSkillsFromText(rawText, catalog);
+    const profileRequirements = await extractProfileRequirements(rawText);
 
     const circular = await JobCircular.create({
       studentProfileId: profileId,
       title: title.trim(),
       company: company.trim() || 'Target Organization',
       rawText,
-      status: 'pending'
+      status: 'pending',
+      profileRequirements
     });
 
     const reqDocs = detected.map((s) => ({
@@ -176,6 +200,7 @@ exports.getCirculars = async (req, res, next) => {
           }
           return {
             ...c,
+            profileRequirements: normalizeProfileRequirements(c.profileRequirements),
             totalSkills: reqs.length,
             confirmedSkills: reqs.filter((r) => r.confirmed === true).length
           };
@@ -212,6 +237,7 @@ exports.getCirculars = async (req, res, next) => {
           company: c.company,
           rawText: c.rawText,
           status: c.status,
+          profileRequirements: normalizeProfileRequirements(c.profileRequirements),
           totalSkills: reqs.length,
           confirmedSkills: reqs.filter((r) => r.confirmed === true).length,
           createdAt: c.createdAt
@@ -270,7 +296,10 @@ exports.getCircularById = async (req, res, next) => {
       return res.status(200).json({
         success: true,
         data: {
-          circular,
+          circular: {
+            ...circular,
+            profileRequirements: normalizeProfileRequirements(circular.profileRequirements)
+          },
           requirements
         }
       });
@@ -298,10 +327,14 @@ exports.getCircularById = async (req, res, next) => {
       }
     }
 
+    const circularObj = typeof circular.toObject === 'function' ? circular.toObject() : circular;
     res.status(200).json({
       success: true,
       data: {
-        circular,
+        circular: {
+          ...circularObj,
+          profileRequirements: normalizeProfileRequirements(circularObj.profileRequirements)
+        },
         requirements
       }
     });
@@ -367,6 +400,142 @@ exports.confirmRequirements = async (req, res, next) => {
       success: true,
       message: 'Requirements confirmation saved',
       data: reqs
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+/**
+ * Update/confirm extracted profileRequirements (major, degree, experience) for a circular
+ */
+exports.updateProfileRequirements = async (req, res, next) => {
+  try {
+    const profileId = req.user.profileId;
+    const { id } = req.params;
+    const { allowedMajors, minDegreeLevel, minExperienceYears, sourceText } = req.body || {};
+
+    let nextAllowedMajors;
+    if (allowedMajors !== undefined) {
+      if (!Array.isArray(allowedMajors)) {
+        return res.status(400).json({
+          success: false,
+          error: { code: 'VALIDATION_ERROR', message: 'allowedMajors must be an array of strings.' }
+        });
+      }
+      const seen = new Set();
+      nextAllowedMajors = [];
+      for (const raw of allowedMajors) {
+        if (typeof raw !== 'string') {
+          return res.status(400).json({
+            success: false,
+            error: { code: 'VALIDATION_ERROR', message: 'Each allowedMajor must be a string.' }
+          });
+        }
+        const norm = normalizeMajor(raw);
+        if (norm && !seen.has(norm.toLowerCase())) {
+          seen.add(norm.toLowerCase());
+          nextAllowedMajors.push(norm);
+        }
+      }
+    }
+
+    let nextMinDegreeLevel;
+    if (minDegreeLevel !== undefined) {
+      if (minDegreeLevel === null || minDegreeLevel === '') {
+        nextMinDegreeLevel = null;
+      } else if (typeof minDegreeLevel === 'string' && VALID_DEGREE_LEVELS.includes(minDegreeLevel)) {
+        nextMinDegreeLevel = minDegreeLevel;
+      } else {
+        return res.status(400).json({
+          success: false,
+          error: {
+            code: 'VALIDATION_ERROR',
+            message: 'minDegreeLevel must be one of: Diploma, Bachelor, Master, PhD, or null.'
+          }
+        });
+      }
+    }
+
+    let nextMinExperienceYears;
+    if (minExperienceYears !== undefined) {
+      if (minExperienceYears === null || minExperienceYears === '') {
+        nextMinExperienceYears = null;
+      } else {
+        const num = Number(minExperienceYears);
+        if (!Number.isFinite(num) || num < 0 || num > 50) {
+          return res.status(400).json({
+            success: false,
+            error: {
+              code: 'VALIDATION_ERROR',
+              message: 'minExperienceYears must be a number between 0 and 50, or null.'
+            }
+          });
+        }
+        nextMinExperienceYears = num;
+      }
+    }
+
+    if (sourceText !== undefined && (typeof sourceText !== 'object' || sourceText === null || Array.isArray(sourceText))) {
+      return res.status(400).json({
+        success: false,
+        error: { code: 'VALIDATION_ERROR', message: 'sourceText must be an object.' }
+      });
+    }
+
+    if (!isMongoReady()) {
+      const db = readDb();
+      const circular = (db.jobCirculars || []).find(
+        (c) => (c.id === id || c._id === id) && c.studentProfileId === profileId
+      );
+      if (!circular) {
+        return res.status(404).json({ success: false, error: { message: 'Job circular not found' } });
+      }
+
+      const current = normalizeProfileRequirements(circular.profileRequirements);
+      circular.profileRequirements = {
+        allowedMajors: nextAllowedMajors !== undefined ? nextAllowedMajors : current.allowedMajors,
+        minDegreeLevel: nextMinDegreeLevel !== undefined ? nextMinDegreeLevel : current.minDegreeLevel,
+        minExperienceYears: nextMinExperienceYears !== undefined ? nextMinExperienceYears : current.minExperienceYears,
+        sourceText: {
+          major: typeof sourceText?.major === 'string' ? sourceText.major.trim() : current.sourceText.major,
+          degree: typeof sourceText?.degree === 'string' ? sourceText.degree.trim() : current.sourceText.degree,
+          experience: typeof sourceText?.experience === 'string' ? sourceText.experience.trim() : current.sourceText.experience
+        }
+      };
+
+      writeDb(db);
+
+      return res.status(200).json({
+        success: true,
+        message: 'Profile requirements saved',
+        data: circular
+      });
+    }
+
+    const circular = await JobCircular.findOne({ _id: id, studentProfileId: profileId });
+    if (!circular) {
+      return res.status(404).json({ success: false, error: { message: 'Job circular not found' } });
+    }
+
+    const current = normalizeProfileRequirements(circular.profileRequirements);
+    circular.profileRequirements = {
+      allowedMajors: nextAllowedMajors !== undefined ? nextAllowedMajors : current.allowedMajors,
+      minDegreeLevel: nextMinDegreeLevel !== undefined ? nextMinDegreeLevel : current.minDegreeLevel,
+      minExperienceYears: nextMinExperienceYears !== undefined ? nextMinExperienceYears : current.minExperienceYears,
+      sourceText: {
+        major: typeof sourceText?.major === 'string' ? sourceText.major.trim() : current.sourceText.major,
+        degree: typeof sourceText?.degree === 'string' ? sourceText.degree.trim() : current.sourceText.degree,
+        experience: typeof sourceText?.experience === 'string' ? sourceText.experience.trim() : current.sourceText.experience
+      }
+    };
+
+    await circular.save();
+
+    res.status(200).json({
+      success: true,
+      message: 'Profile requirements saved',
+      data: circular
     });
   } catch (err) {
     next(err);
