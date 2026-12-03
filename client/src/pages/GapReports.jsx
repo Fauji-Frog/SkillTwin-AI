@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, Link } from 'react-router-dom';
 import {
   BarChart3,
   CheckCircle2,
@@ -10,9 +10,11 @@ import {
   FileCheck,
   ShieldAlert,
   Building,
-  RefreshCw,
-  Clock,
-  Sparkles
+  GraduationCap,
+  Briefcase,
+  Award,
+  MinusCircle,
+  ArrowRight
 } from 'lucide-react';
 import api from '../api/client';
 
@@ -232,9 +234,111 @@ export default function GapReports() {
           <div className="bg-[#141A14] border border-[#233827] rounded-xl p-3.5 flex items-start gap-3">
             <ShieldAlert className="w-4 h-4 text-[#A3E635] shrink-0 mt-0.5" />
             <p className="text-xs text-slate-300 leading-relaxed">
-              <span className="font-bold text-[#A3E635]">Guidance Notice:</span> {selectedReport.disclaimer}
+              <span className="font-bold text-[#A3E635]">Guidance Notice:</span>{' '}
+              {selectedReport.eligibilityNote || 'This is a guide, not an official decision.'}{' '}
+              {selectedReport.disclaimer}
             </p>
           </div>
+
+          {/* Eligibility Checks Section (Major, Degree Level, Experience) */}
+          {Array.isArray(selectedReport.profileChecks) && selectedReport.profileChecks.length > 0 && (
+            <div className="bg-[#121822] border border-[#1E293B] rounded-2xl p-6 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-bold text-white">
+                    Eligibility Checks (Major, Degree &amp; Experience)
+                  </h3>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    Comparison between circular eligibility rules and your Student Profile. This is a guide, not an official decision.
+                  </p>
+                </div>
+                <Link
+                  to="/profile"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#A3E635] hover:underline shrink-0"
+                >
+                  <span>Update Student Profile</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {selectedReport.profileChecks.map((check) => {
+                  const Icon =
+                    check.type === 'major'
+                      ? Award
+                      : check.type === 'degree'
+                      ? GraduationCap
+                      : Briefcase;
+                  const label =
+                    check.type === 'major'
+                      ? 'Academic Major'
+                      : check.type === 'degree'
+                      ? 'Degree Level'
+                      : 'Experience';
+
+                  const statusBadge =
+                    check.status === 'matched' ? (
+                      <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#182619] text-[#A3E635] border border-[#2E4A28] flex items-center gap-1">
+                        <CheckCircle2 className="w-3 h-3" />
+                        <span>Matched</span>
+                      </span>
+                    ) : check.status === 'not_matched' ? (
+                      <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-rose-500/10 text-rose-400 border border-rose-500/20 flex items-center gap-1">
+                        <XCircle className="w-3 h-3" />
+                        <span>Not Matched</span>
+                      </span>
+                    ) : check.status === 'unknown' ? (
+                      <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/20 flex items-center gap-1">
+                        <HelpCircle className="w-3 h-3" />
+                        <span>Unknown</span>
+                      </span>
+                    ) : (
+                      <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700 flex items-center gap-1">
+                        <MinusCircle className="w-3 h-3" />
+                        <span>Not Required</span>
+                      </span>
+                    );
+
+                  return (
+                    <div
+                      key={check.type}
+                      className="bg-[#0E1318] border border-[#1E293B] rounded-xl p-4 flex flex-col justify-between space-y-3"
+                    >
+                      <div className="space-y-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 text-xs font-bold text-white">
+                            <Icon className="w-4 h-4 text-[#A3E635]" />
+                            <span>{label}</span>
+                          </div>
+                          {statusBadge}
+                        </div>
+
+                        <div className="space-y-1 text-[11px] bg-[#121822] border border-[#1B2430] rounded-lg p-2.5">
+                          <div className="flex justify-between gap-2">
+                            <span className="text-slate-500">Required:</span>
+                            <span className="text-slate-200 font-semibold text-right">{check.required}</span>
+                          </div>
+                          <div className="flex justify-between gap-2">
+                            <span className="text-slate-500">Your Profile:</span>
+                            <span className="text-white font-semibold text-right">{check.studentValue}</span>
+                          </div>
+                        </div>
+
+                        <p className="text-xs text-slate-300 leading-relaxed">{check.message}</p>
+                      </div>
+
+                      {check.suggestion && (
+                        <div className="bg-amber-500/5 border border-amber-500/20 rounded-lg p-2.5 text-[11px] text-amber-200 leading-relaxed">
+                          <span className="font-bold text-amber-300">What to do: </span>
+                          {check.suggestion}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           {/* Gap Items Table / Cards */}
           <div className="bg-[#121822] border border-[#1E293B] rounded-2xl p-6">

@@ -49,6 +49,38 @@ const gapItemSchema = new mongoose.Schema(
   { _id: true }
 );
 
+const profileCheckSchema = new mongoose.Schema(
+  {
+    type: {
+      type: String,
+      enum: ['major', 'degree', 'experience'],
+      required: true
+    },
+    status: {
+      type: String,
+      enum: ['matched', 'not_matched', 'unknown', 'not_required'],
+      required: true
+    },
+    required: {
+      type: String,
+      default: 'Not specified'
+    },
+    studentValue: {
+      type: String,
+      default: 'Not provided'
+    },
+    message: {
+      type: String,
+      required: true
+    },
+    suggestion: {
+      type: String,
+      default: ''
+    }
+  },
+  { _id: false }
+);
+
 const skillGapReportSchema = new mongoose.Schema(
   {
     studentProfileId: {
@@ -98,6 +130,14 @@ const skillGapReportSchema = new mongoose.Schema(
       default: 0
     },
     items: [gapItemSchema],
+    profileChecks: {
+      type: [profileCheckSchema],
+      default: []
+    },
+    eligibilityNote: {
+      type: String,
+      default: 'This is a guide, not an official decision.'
+    },
     disclaimer: {
       type: String,
       default: 'This report is an AI-generated guidance tool based on your uploaded evidence. It does not represent an official hiring or accreditation decision.'

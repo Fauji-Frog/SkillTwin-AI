@@ -43,6 +43,9 @@ export default function JobCirculars() {
   // Review & Confirmation State
   const [extractedReview, setExtractedReview] = useState(null);
   const [selectedSkillIds, setSelectedSkillIds] = useState(new Set());
+  const [editedMajorsText, setEditedMajorsText] = useState('');
+  const [editedMinDegree, setEditedMinDegree] = useState('');
+  const [editedMinExpYears, setEditedMinExpYears] = useState('');
 
   useEffect(() => {
     loadCirculars();
@@ -100,6 +103,14 @@ export default function JobCirculars() {
       if (res.success) {
         setSuccess('Circular parsed! Please review and confirm the required skills below.');
         setExtractedReview(res.data);
+        const profReqs = res.data.circular?.profileRequirements || {};
+        setEditedMajorsText(Array.isArray(profReqs.allowedMajors) ? profReqs.allowedMajors.join(', ') : '');
+        setEditedMinDegree(profReqs.minDegreeLevel || '');
+        setEditedMinExpYears(
+          profReqs.minExperienceYears === 0 || typeof profReqs.minExperienceYears === 'number'
+            ? String(profReqs.minExperienceYears)
+            : ''
+        );
 
         // Pre-select all detected skills for convenience, requiring user to review and confirm
         const detectedIds = new Set(
@@ -154,9 +165,26 @@ export default function JobCirculars() {
     setError('');
 
     try {
+      const parsedMajors = editedMajorsText
+        .split(',')
+        .map((m) => m.trim())
+        .filter(Boolean);
+      const parsedExp = editedMinExpYears.trim() === '' ? null : Number(editedMinExpYears);
+      const profileRequirementsPayload = {
+        allowedMajors: parsedMajors,
+        minDegreeLevel: editedMinDegree || null,
+        minExperienceYears: parsedExp !== null && !Number.isNaN(parsedExp) && parsedExp >= 0 ? parsedExp : null,
+        sourceText: extractedReview.circular?.profileRequirements?.sourceText || {
+          major: '',
+          degree: '',
+          experience: ''
+        }
+      };
+
       // 1. Save explicit user confirmation
       await api.post(`/job-circulars/${circularId}/confirm-requirements`, {
-        confirmedSkillIds: Array.from(selectedSkillIds)
+        confirmedSkillIds: Array.from(selectedSkillIds),
+        profileRequirements: profileRequirementsPayload
       });
 
       // 2. Run Evidence-Grounded Gap Analysis
@@ -179,6 +207,14 @@ export default function JobCirculars() {
       const res = await api.get(`/job-circulars/${circularId}`);
       if (res.success && res.data) {
         setExtractedReview(res.data);
+        const profReqs = res.data.circular?.profileRequirements || {};
+        setEditedMajorsText(Array.isArray(profReqs.allowedMajors) ? profReqs.allowedMajors.join(', ') : '');
+        setEditedMinDegree(profReqs.minDegreeLevel || '');
+        setEditedMinExpYears(
+          profReqs.minExperienceYears === 0 || typeof profReqs.minExperienceYears === 'number'
+            ? String(profReqs.minExperienceYears)
+            : ''
+        );
         const reqs = res.data.requirements || [];
         const confirmedIds = reqs
           .filter((r) => r.confirmed)
@@ -460,6 +496,85 @@ export default function JobCirculars() {
               })}
             </div>
 
+            {/* Extracted Eligibility Requirements (Major, Degree, Experience) */}
+            <div className="bg-[#121822] border border-[#1E293B] rounded-xl p-4 space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <div className="text-xs font-bold text-white">
+                    Extracted Eligibility Requirements (Optional)
+                  </div>
+                  <p className="text-[11px] text-slate-400">
+                    Detected academic major, degree level, and experience requirements from the circular. Adjust if needed.
+                  </p>
+                </div>
+                <span className="text-[10px] text-slate-400 italic">
+                  This is a guide, not an official decision.
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                    Allowed Majors (comma-separated)
+                  </label>
+                  <input
+                    type="text"
+                    value={editedMajorsText}
+                    onChange={(e) => setEditedMajorsText(e.target.value)}
+                    placeholder="Empty = Any major"
+                    className="w-full bg-[#0A0E13] border border-[#1F2937] text-xs text-white p-2 rounded-lg focus:outline-none focus:border-[#A3E635]"
+                  />
+                  {extractedReview.circular?.profileRequirements?.sourceText?.major && (
+                    <div className="text-[10px] text-slate-500 mt-1 italic line-clamp-2">
+                      Proof: "{extractedReview.circular.profileRequirements.sourceText.major}"
+                    </div>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                    Minimum Degree Level
+                  </label>
+                  <select
+                    value={editedMinDegree}
+                    onChange={(e) => setEditedMinDegree(e.target.value)}
+                    className="w-full bg-[#0A0E13] border border-[#1F2937] text-xs text-white p-2 rounded-lg focus:outline-none focus:border-[#A3E635]"
+                  >
+                    <option value="">Not specified</option>
+                    <option value="Diploma">Diploma</option>
+                    <option value="Bachelor">Bachelor</option>
+                    <option value="Master">Master</option>
+                    <option value="PhD">PhD</option>
+                  </select>
+                  {extractedReview.circular?.profileRequirements?.sourceText?.degree && (
+                    <div className="text-[10px] text-slate-500 mt-1 italic line-clamp-2">
+                      Proof: "{extractedReview.circular.profileRequirements.sourceText.degree}"
+                    </div>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                    Minimum Experience (Years)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.5"
+                    value={editedMinExpYears}
+                    onChange={(e) => setEditedMinExpYears(e.target.value)}
+                    placeholder="Blank = Not specified, 0 = Freshers"
+                    className="w-full bg-[#0A0E13] border border-[#1F2937] text-xs text-white p-2 rounded-lg focus:outline-none focus:border-[#A3E635]"
+                  />
+                  {extractedReview.circular?.profileRequirements?.sourceText?.experience && (
+                    <div className="text-[10px] text-slate-500 mt-1 italic line-clamp-2">
+                      Proof: "{extractedReview.circular.profileRequirements.sourceText.experience}"
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
             {/* Action Bar */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-[#1E293B]">
               <span className="text-xs text-slate-400 font-mono">
@@ -523,6 +638,23 @@ export default function JobCirculars() {
                       ) : (
                         <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-300 flex items-center gap-1">
                           <span>Review &amp; Confirmation Needed ({circ.totalSkills || 0} skills detected)</span>
+                        </span>
+                      )}
+                      {circ.profileRequirements?.minDegreeLevel && (
+                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-sky-500/10 border border-sky-500/20 text-sky-300">
+                          {circ.profileRequirements.minDegreeLevel}+
+                        </span>
+                      )}
+                      {Array.isArray(circ.profileRequirements?.allowedMajors) && circ.profileRequirements.allowedMajors.length > 0 && (
+                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-purple-500/10 border border-purple-500/20 text-purple-300">
+                          {circ.profileRequirements.allowedMajors.join(' / ')}
+                        </span>
+                      )}
+                      {typeof circ.profileRequirements?.minExperienceYears === 'number' && (
+                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#141B24] border border-[#202B38] text-slate-300">
+                          {circ.profileRequirements.minExperienceYears === 0
+                            ? 'Freshers welcome'
+                            : `${circ.profileRequirements.minExperienceYears}+ yrs exp`}
                         </span>
                       )}
                     </div>

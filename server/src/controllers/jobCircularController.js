@@ -5,14 +5,57 @@ const JobCircular = require('../models/JobCircular');
 const JobRequirement = require('../models/JobRequirement');
 const SkillGapReport = require('../models/SkillGapReport');
 const Skill = require('../models/Skill');
+const StudentProfile = require('../models/StudentProfile');
 const StudentSkill = require('../models/StudentSkill');
 const Evidence = require('../models/Evidence');
 const EvidenceChunk = require('../models/EvidenceChunk');
-const { extractTextFromFile, extractSkillsFromText, runGapAnalysis } = require('../services/aiService');
+const {
+  extractTextFromFile,
+  extractSkillsFromText,
+  runGapAnalysis,
+  extractProfileRequirementsFromText,
+  runProfileEligibilityChecks
+} = require('../services/aiService');
+const {
+  DEGREE_LEVELS,
+  GUIDANCE_NOTE,
+  canonicalizeMajor
+} = require('../services/eligibilityService');
 const { ensureSkillsCatalog } = require('../services/skillCatalogService');
 const { readDb, writeDb, generateId } = require('../services/store');
 
 const isMongoReady = () => mongoose.connection && mongoose.connection.readyState === 1 && process.env.DB_FALLBACK !== 'true';
+
+function normalizeProfileRequirements(input, fallbackSource = { major: '', degree: '', experience: '' }) {
+  const src = input || {};
+  const allowedMajors = Array.isArray(src.allowedMajors)
+    ? Array.from(new Set(src.allowedMajors.map((m) => canonicalizeMajor(String(m || ''))).filter(Boolean)))
+    : [];
+
+  let minDegreeLevel = null;
+  if (src.minDegreeLevel && DEGREE_LEVELS.includes(src.minDegreeLevel)) {
+    minDegreeLevel = src.minDegreeLevel;
+  }
+
+  let minExperienceYears = null;
+  if (src.minExperienceYears !== null && src.minExperienceYears !== undefined && src.minExperienceYears !== '') {
+    const num = Number(src.minExperienceYears);
+    if (!Number.isNaN(num) && num >= 0) {
+      minExperienceYears = num;
+    }
+  }
+
+  return {
+    allowedMajors,
+    minDegreeLevel,
+    minExperienceYears,
+    sourceText: {
+      major: typeof src.sourceText?.major === 'string' ? src.sourceText.major : (fallbackSource.major || ''),
+      degree: typeof src.sourceText?.degree === 'string' ? src.sourceText.degree : (fallbackSource.degree || ''),
+      experience: typeof src.sourceText?.experience === 'string' ? src.sourceText.experience : (fallbackSource.experience || '')
+    }
+  };
+}
 
 /**
  * FR-08: Submit Job Circular (via text paste OR PDF/DOCX file upload)
@@ -57,6 +100,9 @@ exports.submitCircular = async (req, res, next) => {
 
     await ensureSkillsCatalog();
 
+    const extractedProfileReqs = extractProfileRequirementsFromText(rawText);
+    const profileRequirements = normalizeProfileRequirements(extractedProfileReqs, extractedProfileReqs.sourceText);
+
     if (!isMongoReady()) {
       const db = readDb();
       const circularId = generateId();
@@ -69,6 +115,7 @@ exports.submitCircular = async (req, res, next) => {
         company: company.trim() || 'Target Organization',
         rawText,
         status: 'pending',
+        profileRequirements,
         createdAt: new Date().toISOString()
       };
 
@@ -111,7 +158,8 @@ exports.submitCircular = async (req, res, next) => {
       title: title.trim(),
       company: company.trim() || 'Target Organization',
       rawText,
-      status: 'pending'
+      status: 'pending',
+      profileRequirements
     });
 
     const reqDocs = detected.map((s) => ({
@@ -172,8 +220,13 @@ exports.getCirculars = async (req, res, next) => {
             db.jobRequirements.push(...reqs);
             dbChanged = true;
           }
+          if (!c.profileRequirements && c.rawText) {
+            c.profileRequirements = extractProfileRequirementsFromText(c.rawText);
+            dbChanged = true;
+          }
           return {
             ...c,
+            profileRequirements: normalizeProfileRequirements(c.profileRequirements),
             totalSkills: reqs.length,
             confirmedSkills: reqs.filter((r) => r.confirmed === true).length
           };
@@ -210,6 +263,9 @@ exports.getCirculars = async (req, res, next) => {
           company: c.company,
           rawText: c.rawText,
           status: c.status,
+          profileRequirements: normalizeProfileRequirements(
+            c.profileRequirements || (c.rawText ? extractProfileRequirementsFromText(c.rawText) : null)
+          ),
           totalSkills: reqs.length,
           confirmedSkills: reqs.filter((r) => r.confirmed === true).length,
           createdAt: c.createdAt
@@ -265,10 +321,18 @@ exports.getCircularById = async (req, res, next) => {
         writeDb(db);
       }
 
+      if (!circular.profileRequirements && circular.rawText) {
+        circular.profileRequirements = extractProfileRequirementsFromText(circular.rawText);
+        writeDb(db);
+      }
+
       return res.status(200).json({
         success: true,
         data: {
-          circular,
+          circular: {
+            ...circular,
+            profileRequirements: normalizeProfileRequirements(circular.profileRequirements)
+          },
           requirements
         }
       });
@@ -296,6 +360,11 @@ exports.getCircularById = async (req, res, next) => {
       }
     }
 
+    if (!circular.profileRequirements && circular.rawText) {
+      circular.profileRequirements = extractProfileRequirementsFromText(circular.rawText);
+      await circular.save();
+    }
+
     res.status(200).json({
       success: true,
       data: {
@@ -316,7 +385,7 @@ exports.confirmRequirements = async (req, res, next) => {
   try {
     const profileId = req.user.profileId;
     const { id } = req.params;
-    const { confirmedSkillIds = [] } = req.body;
+    const { confirmedSkillIds = [], profileRequirements } = req.body;
 
     const confirmedSet = new Set(confirmedSkillIds.map((sid) => sid.toString()));
 
@@ -339,12 +408,18 @@ exports.confirmRequirements = async (req, res, next) => {
         r.confirmed = confirmedSet.has(rId) || confirmedSet.has(sId);
       }
 
+      if (profileRequirements && typeof profileRequirements === 'object') {
+        const fallbackSource = circular.profileRequirements?.sourceText || {};
+        circular.profileRequirements = normalizeProfileRequirements(profileRequirements, fallbackSource);
+      }
+
       writeDb(db);
 
       return res.status(200).json({
         success: true,
         message: 'Requirements confirmation saved',
-        data: reqs
+        data: reqs,
+        profileRequirements: circular.profileRequirements
       });
     }
 
@@ -361,10 +436,17 @@ exports.confirmRequirements = async (req, res, next) => {
       await r.save();
     }
 
+    if (profileRequirements && typeof profileRequirements === 'object') {
+      const fallbackSource = circular.profileRequirements?.sourceText || {};
+      circular.profileRequirements = normalizeProfileRequirements(profileRequirements, fallbackSource);
+      await circular.save();
+    }
+
     res.status(200).json({
       success: true,
       message: 'Requirements confirmation saved',
-      data: reqs
+      data: reqs,
+      profileRequirements: circular.profileRequirements
     });
   } catch (err) {
     next(err);
@@ -431,6 +513,12 @@ exports.analyzeSkillGap = async (req, res, next) => {
         evidenceChunks
       });
 
+      const studentProfile = (db.profiles || []).find((p) => p.id === profileId || p._id === profileId) || {};
+      const effectiveProfileReqs = circular.profileRequirements
+        ? normalizeProfileRequirements(circular.profileRequirements)
+        : extractProfileRequirementsFromText(circular.rawText || '');
+      const profileChecks = runProfileEligibilityChecks(studentProfile, effectiveProfileReqs);
+
       const reportId = generateId();
       const report = {
         id: reportId,
@@ -447,6 +535,8 @@ exports.analyzeSkillGap = async (req, res, next) => {
         gapCount: analysis.gapCount,
         durationMs: analysis.durationMs || 0,
         items: analysis.items,
+        profileChecks,
+        eligibilityNote: GUIDANCE_NOTE,
         disclaimer: 'This report is an AI-generated guidance tool based on your uploaded evidence. It does not represent an official hiring or accreditation decision.',
         createdAt: new Date().toISOString()
       };
@@ -503,6 +593,12 @@ exports.analyzeSkillGap = async (req, res, next) => {
       evidenceChunks
     });
 
+    const studentProfile = await StudentProfile.findById(profileId);
+    const effectiveProfileReqs = circular.profileRequirements
+      ? normalizeProfileRequirements(circular.profileRequirements)
+      : extractProfileRequirementsFromText(circular.rawText || '');
+    const profileChecks = runProfileEligibilityChecks(studentProfile || {}, effectiveProfileReqs);
+
     const report = await SkillGapReport.create({
       studentProfileId: profileId,
       circularId: circular._id,
@@ -515,7 +611,9 @@ exports.analyzeSkillGap = async (req, res, next) => {
       missingCount: analysis.missingCount,
       gapCount: analysis.gapCount,
       durationMs: analysis.durationMs || 0,
-      items: analysis.items
+      items: analysis.items,
+      profileChecks,
+      eligibilityNote: GUIDANCE_NOTE
     });
 
     circular.status = 'analyzed';

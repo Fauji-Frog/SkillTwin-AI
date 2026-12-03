@@ -1,8 +1,17 @@
 const mongoose = require('mongoose');
 const SkillGapReport = require('../models/SkillGapReport');
 const { readDb, writeDb } = require('../services/store');
+const { GUIDANCE_NOTE } = require('../services/eligibilityService');
 
 const isMongoReady = () => mongoose.connection && mongoose.connection.readyState === 1 && process.env.DB_FALLBACK !== 'true';
+
+function formatReport(report) {
+  if (!report) return report;
+  const plain = typeof report.toObject === 'function' ? report.toObject() : { ...report };
+  plain.profileChecks = Array.isArray(plain.profileChecks) ? plain.profileChecks : [];
+  plain.eligibilityNote = plain.eligibilityNote || GUIDANCE_NOTE;
+  return plain;
+}
 
 exports.getReports = async (req, res, next) => {
   try {
@@ -10,12 +19,15 @@ exports.getReports = async (req, res, next) => {
 
     if (!isMongoReady()) {
       const db = readDb();
-      const list = (db.reports || []).filter((r) => r.studentProfileId === profileId).reverse();
+      const list = (db.reports || [])
+        .filter((r) => r.studentProfileId === profileId)
+        .reverse()
+        .map(formatReport);
       return res.status(200).json({ success: true, data: list });
     }
 
     const list = await SkillGapReport.find({ studentProfileId: profileId }).sort({ createdAt: -1 });
-    res.status(200).json({ success: true, data: list });
+    res.status(200).json({ success: true, data: list.map(formatReport) });
   } catch (err) {
     next(err);
   }
@@ -32,14 +44,14 @@ exports.getReportById = async (req, res, next) => {
       if (!report) {
         return res.status(404).json({ success: false, error: { message: 'Skill-gap report not found.' } });
       }
-      return res.status(200).json({ success: true, data: report });
+      return res.status(200).json({ success: true, data: formatReport(report) });
     }
 
     const report = await SkillGapReport.findOne({ _id: id, studentProfileId: profileId });
     if (!report) {
       return res.status(404).json({ success: false, error: { message: 'Skill-gap report not found.' } });
     }
-    res.status(200).json({ success: true, data: report });
+    res.status(200).json({ success: true, data: formatReport(report) });
   } catch (err) {
     next(err);
   }
@@ -64,7 +76,7 @@ exports.flagReportItem = async (req, res, next) => {
         if (correctedStatus) item.status = correctedStatus;
         writeDb(db);
       }
-      return res.status(200).json({ success: true, data: report });
+      return res.status(200).json({ success: true, data: formatReport(report) });
     }
 
     const report = await SkillGapReport.findOne({ _id: id, studentProfileId: profileId });
@@ -80,7 +92,7 @@ exports.flagReportItem = async (req, res, next) => {
       await report.save();
     }
 
-    res.status(200).json({ success: true, data: report });
+    res.status(200).json({ success: true, data: formatReport(report) });
   } catch (err) {
     next(err);
   }

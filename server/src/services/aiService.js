@@ -3,6 +3,10 @@ const path = require('path');
 const crypto = require('crypto');
 const pdf = require('pdf-parse');
 const mammoth = require('mammoth');
+const {
+  extractProfileRequirementsFromText,
+  runProfileEligibilityChecks
+} = require('./eligibilityService');
 
 /**
  * Extracts plain text from an uploaded evidence or circular file
@@ -325,5 +329,7 @@ module.exports = {
   extractTextFromFile,
   chunkText,
   extractSkillsFromText,
-  runGapAnalysis
+  runGapAnalysis,
+  extractProfileRequirementsFromText,
+  runProfileEligibilityChecks
 };

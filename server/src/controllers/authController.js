@@ -74,6 +74,11 @@ exports.register = async (req, res, next) => {
         batch: '',
         section: '',
         careerInterests: [],
+        major: '',
+        degreeLevel: '',
+        degreeProgram: '',
+        experience: [],
+        totalExperienceMonths: 0,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString()
       };
@@ -132,7 +137,11 @@ exports.register = async (req, res, next) => {
       department: '',
       batch: '',
       section: '',
-      careerInterests: []
+      careerInterests: [],
+      major: '',
+      degreeLevel: '',
+      degreeProgram: '',
+      experience: []
     });
 
     const token = generateToken(user);
