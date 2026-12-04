@@ -93,14 +93,31 @@ function getSimThresholds() {
   };
 }
 
+// Short/ambiguous skill names or synonyms whose lowercase form is a common English word
+const CASE_SENSITIVE_TERMS = new Set(['go', 'rest', 'rag']);
+
+function matchesSkillTerm(rawText, term) {
+  if (!rawText || !term) return false;
+  const trimmed = String(term).trim();
+  if (!trimmed) return false;
+  const lower = trimmed.toLowerCase();
+  const escaped = trimmed.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+  if (CASE_SENSITIVE_TERMS.has(lower)) {
+    const exactToken = lower === 'go' ? 'Go' : trimmed.toUpperCase();
+    const escExact = exactToken.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const regex = new RegExp(`(^|[^a-zA-Z0-9#+_])${escExact}([^a-zA-Z0-9#+_]|$)`);
+    return regex.test(rawText);
+  }
+
+  const regex = new RegExp(`(^|[^a-zA-Z0-9#+_])${escaped}([^a-zA-Z0-9#+_]|$)`, 'i');
+  return regex.test(rawText);
+}
+
 function containsAnyTerm(text, terms) {
   if (!text || !Array.isArray(terms) || terms.length === 0) return false;
-  const lower = text.toLowerCase();
   for (const term of terms) {
-    if (!term) continue;
-    const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const regex = new RegExp(`(^|[^a-zA-Z0-9#+])${escaped}([^a-zA-Z0-9#+]|$)`, 'i');
-    if (regex.test(lower)) return true;
+    if (matchesSkillTerm(text, term)) return true;
   }
   return false;
 }
@@ -117,7 +134,6 @@ const chunkText = (text, targetWords = 300, overlapWords = 50, minWords = 20) =>
  */
 const extractSkillsFromText = (text, skillsCatalog = []) => {
   if (!text || typeof text !== 'string') return [];
-  const lowerText = text.toLowerCase();
   const matched = [];
   const seenIds = new Set();
 
@@ -130,11 +146,7 @@ const extractSkillsFromText = (text, skillsCatalog = []) => {
     let matchedTerm = skill.name;
 
     for (const term of terms) {
-      if (!term) continue;
-      const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      // Accurate word boundary regex supporting symbols like C#, C++, Node.js
-      const regex = new RegExp(`(^|[^a-zA-Z0-9#+])${escaped}([^a-zA-Z0-9#+]|$)`, 'i');
-      if (regex.test(lowerText)) {
+      if (matchesSkillTerm(text, term)) {
         isFound = true;
         matchedTerm = term;
         break;
