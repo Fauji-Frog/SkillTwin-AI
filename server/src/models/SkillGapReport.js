@@ -31,9 +31,26 @@ const gapItemSchema = new mongoose.Schema(
         evidenceId: String,
         title: String,
         snippet: String,
-        confidence: Number
+        confidence: Number,
+        similarity: Number
       }
     ],
+    bestEvidenceId: {
+      type: String,
+      default: null
+    },
+    bestEvidenceTitle: {
+      type: String,
+      default: ''
+    },
+    evidenceSnippet: {
+      type: String,
+      default: ''
+    },
+    similarity: {
+      type: Number,
+      default: null
+    },
     reason: {
       type: String
     },

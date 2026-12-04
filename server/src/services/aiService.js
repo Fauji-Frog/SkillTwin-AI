@@ -71,7 +71,39 @@ const extractTextFromFile = async (filePath, mimeType, extension) => {
   }
 };
 
-const { chunkTextWords } = require('./ragService');
+const { chunkTextWords, searchStudentChunks } = require('./ragService');
+
+const LEVEL_ORDER = {
+  None: 0,
+  Beginner: 1,
+  Intermediate: 2,
+  Advanced: 3
+};
+
+function getSimThresholds() {
+  const strongParsed = Number(process.env.STRONG_SIM);
+  const weakParsed = Number(process.env.WEAK_SIM);
+  return {
+    strongSim: Number.isFinite(strongParsed) && process.env.STRONG_SIM !== undefined && process.env.STRONG_SIM !== ''
+      ? strongParsed
+      : 0.55,
+    weakSim: Number.isFinite(weakParsed) && process.env.WEAK_SIM !== undefined && process.env.WEAK_SIM !== ''
+      ? weakParsed
+      : 0.35
+  };
+}
+
+function containsAnyTerm(text, terms) {
+  if (!text || !Array.isArray(terms) || terms.length === 0) return false;
+  const lower = text.toLowerCase();
+  for (const term of terms) {
+    if (!term) continue;
+    const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const regex = new RegExp(`(^|[^a-zA-Z0-9#+])${escaped}([^a-zA-Z0-9#+]|$)`, 'i');
+    if (regex.test(lower)) return true;
+  }
+  return false;
+}
 
 /**
  * Splits text into word-bounded chunks (250-350 words target, 50-word overlap, >= 20 words).
@@ -125,144 +157,258 @@ const extractSkillsFromText = (text, skillsCatalog = []) => {
   return matched;
 };
 
+function buildSkillTerms(req, skillCatalogMap) {
+  const reqSkillId = (req.skillId?._id || req.skillId?.id || req.skillId || '').toString();
+  const skillName = req.skillName || req.name || 'Required Skill';
+  const catalogSkill = skillCatalogMap.get(reqSkillId) || skillCatalogMap.get(skillName.toLowerCase());
+  const rawSynonyms = [
+    ...(Array.isArray(req.synonyms) ? req.synonyms : []),
+    ...(Array.isArray(req.skillId?.synonyms) ? req.skillId.synonyms : []),
+    ...(Array.isArray(catalogSkill?.synonyms) ? catalogSkill.synonyms : [])
+  ];
+  const uniqueSyns = [...new Set(rawSynonyms.map((s) => String(s || '').trim()).filter(Boolean))];
+  const skillTerms = [...new Set([skillName.toLowerCase(), ...uniqueSyns.map((s) => s.toLowerCase())])];
+  return { skillName, reqSkillId, uniqueSyns, skillTerms };
+}
+
+function keywordMatchEvidences(studentEvidences, evidenceChunks, skillTerms) {
+  const matches = [];
+  for (const ev of studentEvidences) {
+    if (ev.status !== 'processed') continue;
+    const evId = (ev.id || ev._id || '').toString();
+    const chunks = evidenceChunks.filter((c) => (c.evidenceId || '').toString() === evId);
+    let foundSnippet = '';
+
+    for (const chunk of chunks) {
+      if (containsAnyTerm(chunk.text || '', skillTerms)) {
+        foundSnippet = chunk.text;
+        break;
+      }
+    }
+
+    if (!foundSnippet && ev.extractedText && containsAnyTerm(ev.extractedText, skillTerms)) {
+      const textLower = ev.extractedText.toLowerCase();
+      for (const term of skillTerms) {
+        const idx = textLower.indexOf(term);
+        if (idx !== -1) {
+          const start = Math.max(0, idx - 40);
+          const end = Math.min(ev.extractedText.length, idx + 100);
+          foundSnippet = ev.extractedText.substring(start, end).trim();
+          break;
+        }
+      }
+    }
+
+    if (foundSnippet) {
+      matches.push({
+        evidenceId: evId,
+        title: ev.title || ev.originalName || 'Uploaded Evidence',
+        snippet: foundSnippet,
+        confidence: 0.92,
+        similarity: null
+      });
+    }
+  }
+  return matches;
+}
+
 /**
  * Core Gap Analysis Engine
- * Searches both explicit skill tags AND actual extracted evidence text chunks
+ * Uses semantic search over stored student EvidenceChunk embeddings with STRONG_SIM / WEAK_SIM
+ * thresholds, plus safe keyword fallback when embedding model is unavailable.
+ * Statuses are always determined by deterministic rules and thresholds, never by an LLM.
  */
-const runGapAnalysis = ({
+const runGapAnalysis = async ({
+  profileId = null,
   requirements = [],
   studentSkills = [],
   studentEvidences = [],
-  evidenceChunks = []
+  evidenceChunks = [],
+  skillCatalog = []
 }) => {
   const startTime = Date.now();
+  const { strongSim, weakSim } = getSimThresholds();
   const gapItems = [];
   let matchedCount = 0;
   let partialCount = 0;
   let missingCount = 0;
   let gapCount = 0;
 
-  // Map of student's claimed skills
+  const resolvedProfileId = (
+    profileId ||
+    studentSkills[0]?.studentProfileId ||
+    studentEvidences[0]?.studentProfileId ||
+    evidenceChunks[0]?.studentProfileId ||
+    ''
+  ).toString();
+
   const studentSkillMap = new Map();
   studentSkills.forEach((ss) => {
     const sId = (ss.skillId?._id || ss.skillId?.id || ss.skillId || '').toString();
-    studentSkillMap.set(sId, ss);
+    if (sId) studentSkillMap.set(sId, ss);
+    const sName = (ss.skillId?.name || ss.skillName || '').toLowerCase();
+    if (sName) studentSkillMap.set(sName, ss);
+  });
+
+  const skillCatalogMap = new Map();
+  skillCatalog.forEach((s) => {
+    const idStr = (s.id || s._id || '').toString();
+    if (idStr) skillCatalogMap.set(idStr, s);
+    if (s.name) skillCatalogMap.set(s.name.toLowerCase(), s);
+  });
+
+  const evidenceById = new Map();
+  studentEvidences.forEach((ev) => {
+    if (ev.status === 'processed') {
+      evidenceById.set((ev.id || ev._id || '').toString(), ev);
+    }
   });
 
   for (const req of requirements) {
-    const reqSkillId = (req.skillId?._id || req.skillId?.id || req.skillId || '').toString();
-    const skillName = req.skillName || req.name || 'Required Skill';
-    const studentSkill = studentSkillMap.get(reqSkillId);
+    const { skillName, reqSkillId, uniqueSyns, skillTerms } = buildSkillTerms(req, skillCatalogMap);
+    const studentSkill = studentSkillMap.get(reqSkillId) || studentSkillMap.get(skillName.toLowerCase());
     const studentLevel = studentSkill ? (studentSkill.level || 'Beginner') : 'None';
+    const requiredLevel = req.requiredLevel || req.level || 'Intermediate';
+    const meetsRequiredLevel =
+      Boolean(studentSkill) && (LEVEL_ORDER[studentLevel] || 0) >= (LEVEL_ORDER[requiredLevel] || LEVEL_ORDER.Intermediate);
 
-    // 1. Check directly tagged evidence
     const directlyTagged = studentEvidences.filter((e) => {
       const eSkillId = (e.skillId?._id || e.skillId?.id || e.skillId || '').toString();
       return eSkillId === reqSkillId && e.status === 'processed';
     });
 
-    // 2. Search actual extracted text and EvidenceChunk content across all student evidences
-    const contentMatchedEvidences = [];
-    const skillTerms = [skillName.toLowerCase()];
-    if (req.synonyms && Array.isArray(req.synonyms)) {
-      req.synonyms.forEach(s => skillTerms.push(s.toLowerCase()));
+    const queryText =
+      uniqueSyns.length > 0
+        ? `experience with ${skillName} (${uniqueSyns.slice(0, 6).join(', ')})`
+        : `experience with ${skillName}`;
+
+    // Query stored embeddings strictly for this student's profile
+    let semanticHits = null;
+    if (resolvedProfileId) {
+      try {
+        semanticHits = await searchStudentChunks(resolvedProfileId, queryText, 3);
+      } catch (err) {
+        console.warn(`[GapAnalysis] Semantic search error for "${skillName}", falling back to keywords:`, err.message);
+        semanticHits = null;
+      }
     }
 
-    // Search evidence chunks
-    for (const ev of studentEvidences) {
-      if (ev.status !== 'processed') continue;
-      const evId = (ev.id || ev._id || '').toString();
+    let contentMatchedEvidences = [];
+    let bestSimilarity = null;
+    let hasStrongProof = false;
+    let hasWeakOrBetterProof = false;
 
-      // Find chunks belonging to this evidence
-      const chunks = evidenceChunks.filter(c => (c.evidenceId || '').toString() === evId);
-      let foundSnippet = '';
+    if (semanticHits === null) {
+      // Embedding model unavailable -> keyword fallback
+      if (resolvedProfileId) {
+        console.warn(`[GapAnalysis] Embedding unavailable for "${skillName}"; using keyword fallback.`);
+      }
+      contentMatchedEvidences = keywordMatchEvidences(studentEvidences, evidenceChunks, skillTerms);
+      hasStrongProof = contentMatchedEvidences.length > 0;
+      hasWeakOrBetterProof = contentMatchedEvidences.length > 0;
+    } else {
+      // Filter semantic chunks to active processed student evidences and score rule thresholds
+      const seenEvIds = new Set();
+      for (const hit of semanticHits) {
+        const evDoc = evidenceById.get(hit.evidenceId);
+        // If studentEvidences was supplied, ensure chunk belongs to a processed evidence
+        if (evidenceById.size > 0 && !evDoc) continue;
 
-      for (const chunk of chunks) {
-        const chunkLower = (chunk.text || '').toLowerCase();
-        for (const term of skillTerms) {
-          const regex = new RegExp(`\\b${term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i');
-          if (regex.test(chunkLower)) {
-            foundSnippet = chunk.text;
-            break;
+        const keywordHit = containsAnyTerm(hit.text || '', skillTerms);
+        const simScore = typeof hit.score === 'number' ? hit.score : 0;
+
+        if (simScore >= strongSim || keywordHit) {
+          hasStrongProof = true;
+          hasWeakOrBetterProof = true;
+        } else if (simScore >= weakSim) {
+          hasWeakOrBetterProof = true;
+        }
+
+        if (simScore >= weakSim || keywordHit) {
+          if (bestSimilarity === null || simScore > bestSimilarity) {
+            bestSimilarity = simScore;
+          }
+          if (!seenEvIds.has(hit.evidenceId)) {
+            seenEvIds.add(hit.evidenceId);
+            contentMatchedEvidences.push({
+              evidenceId: hit.evidenceId,
+              title: evDoc ? (evDoc.title || evDoc.originalName) : 'Uploaded Evidence',
+              snippet: hit.text,
+              confidence: Number(Math.max(simScore, keywordHit ? 0.85 : simScore).toFixed(2)),
+              similarity: simScore
+            });
           }
         }
-        if (foundSnippet) break;
       }
 
-      // If no chunk match, check ev.extractedText
-      if (!foundSnippet && ev.extractedText) {
-        const textLower = ev.extractedText.toLowerCase();
-        for (const term of skillTerms) {
-          const regex = new RegExp(`\\b${term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i');
-          if (regex.test(textLower)) {
-            // grab a 150-char window around the match
-            const idx = textLower.indexOf(term);
-            const start = Math.max(0, idx - 40);
-            const end = Math.min(ev.extractedText.length, idx + 100);
-            foundSnippet = ev.extractedText.substring(start, end).trim();
-            break;
-          }
+      // If chunks existed only in raw extractedText without stored chunk embeddings (e.g. legacy files)
+      if (!hasWeakOrBetterProof && semanticHits.length === 0) {
+        const kwFallback = keywordMatchEvidences(studentEvidences, evidenceChunks, skillTerms);
+        if (kwFallback.length > 0) {
+          contentMatchedEvidences = kwFallback;
+          hasStrongProof = true;
+          hasWeakOrBetterProof = true;
         }
       }
-
-      if (foundSnippet) {
-        contentMatchedEvidences.push({
-          evidenceId: evId,
-          title: ev.title || ev.originalName,
-          snippet: foundSnippet,
-          confidence: 0.92
-        });
-      }
     }
 
-    // Combine tagged and content-matched evidence (avoid duplicates)
-    const combinedSupporting = [...contentMatchedEvidences];
-    for (const tagged of directlyTagged) {
-      const tId = (tagged.id || tagged._id || '').toString();
-      if (!combinedSupporting.some(s => s.evidenceId === tId)) {
-        combinedSupporting.push({
-          evidenceId: tId,
-          title: tagged.title || tagged.originalName,
-          snippet: tagged.description || `Tagged in evidence metadata (${tagged.title})`,
-          confidence: 0.70
-        });
-      }
-    }
-
-    const hasContentMatch = contentMatchedEvidences.length > 0;
     const hasTaggedEvidence = directlyTagged.length > 0;
 
     let status = 'gap';
     let reason = '';
+    let combinedSupporting = [];
+    let bestEvidenceId = null;
+    let bestEvidenceTitle = '';
+    let evidenceSnippet = '';
+    let itemSimilarity = null;
 
-    // FR-13: Grounding Rule - Do NOT mark matched solely on metadata tags without extracted content proof!
-    if (studentSkill && hasContentMatch) {
-      if (studentLevel === 'Advanced' || studentLevel === 'Intermediate') {
-        status = 'matched';
-        matchedCount++;
-        reason = `Strong match: Recorded at ${studentLevel} level and substantiated by ${contentMatchedEvidences.length} verified evidence artifact(s) with extracted content proof.`;
-      } else {
-        status = 'partial';
-        partialCount++;
-        reason = `Partial match: Recorded at ${studentLevel} level with practical extracted content proof.`;
-      }
-    } else if (studentSkill && hasTaggedEvidence && !hasContentMatch) {
-      // Tagged in metadata only, but keyword proof not found in extracted text
+    if (studentSkill && hasStrongProof && meetsRequiredLevel) {
+      status = 'matched';
+      matchedCount++;
+      reason = `Strong match: Recorded at ${studentLevel} level and substantiated by ${contentMatchedEvidences.length} verified evidence artifact(s).`;
+    } else if (hasWeakOrBetterProof || (studentSkill && hasTaggedEvidence)) {
       status = 'partial';
       partialCount++;
-      reason = `Unverified match: Skill is tagged in evidence metadata (${directlyTagged[0].title}), but explicit keyword proof was not found in extracted text.`;
-    } else if (studentSkill && !hasContentMatch && !hasTaggedEvidence) {
+      if (!studentSkill && hasWeakOrBetterProof) {
+        reason = `Partial match: Evidence found (${contentMatchedEvidences[0]?.title || 'uploaded file'}), though this skill is not yet recorded on your profile.`;
+      } else if (studentSkill && !hasWeakOrBetterProof && hasTaggedEvidence) {
+        reason = `Unverified match: Tagged in evidence metadata (${directlyTagged[0].title}), but semantic/keyword content proof fell below threshold.`;
+      } else {
+        reason = `Partial match: Evidence found, or recorded level (${studentLevel}) is below the ${requiredLevel} level.`;
+      }
+    } else if (studentSkill) {
       status = 'missing_evidence';
       missingCount++;
-      reason = `Skill recorded at ${studentLevel} level, but no verified evidence file substantiates it. Upload proof to substantiate this competency.`;
-    } else if (!studentSkill && hasContentMatch) {
-      status = 'partial';
-      partialCount++;
-      reason = `Skill demonstrated in verified project artifacts (${contentMatchedEvidences[0].title}), but not explicitly tracked in student skill profile.`;
+      reason = `Skill recorded at ${studentLevel} level, but no verified evidence above similarity threshold substantiates it.`;
     } else {
       status = 'gap';
       gapCount++;
-      reason = `Skill required by circular is missing from your recorded skills and no project artifacts prove it.`;
+      reason = `Skill required by circular is missing from your recorded skills and no evidence substantiates it.`;
+    }
+
+    // Never attach or show snippets for missing_evidence or gap
+    if (status === 'matched' || status === 'partial') {
+      combinedSupporting = [...contentMatchedEvidences];
+      for (const tagged of directlyTagged) {
+        const tId = (tagged.id || tagged._id || '').toString();
+        if (!combinedSupporting.some((s) => s.evidenceId === tId)) {
+          combinedSupporting.push({
+            evidenceId: tId,
+            title: tagged.title || tagged.originalName,
+            snippet: tagged.description || `Tagged in evidence metadata (${tagged.title})`,
+            confidence: 0.7,
+            similarity: null
+          });
+        }
+      }
+
+      if (combinedSupporting.length > 0) {
+        const top = combinedSupporting[0];
+        bestEvidenceId = top.evidenceId || null;
+        bestEvidenceTitle = top.title || '';
+        evidenceSnippet = top.snippet || '';
+        itemSimilarity = top.similarity !== undefined ? top.similarity : bestSimilarity;
+      }
     }
 
     const itemId = crypto.randomBytes(12).toString('hex');
@@ -275,6 +421,10 @@ const runGapAnalysis = ({
       status,
       studentLevel,
       supportingEvidence: combinedSupporting,
+      bestEvidenceId,
+      bestEvidenceTitle,
+      evidenceSnippet,
+      similarity: itemSimilarity,
       reason,
       isFlagged: false,
       flagReason: ''
@@ -282,9 +432,10 @@ const runGapAnalysis = ({
   }
 
   const totalRequired = requirements.length;
-  const matchScore = totalRequired > 0
-    ? Math.min(100, Math.round(((matchedCount * 1.0 + partialCount * 0.5) / totalRequired) * 100))
-    : 0;
+  const matchScore =
+    totalRequired > 0
+      ? Math.min(100, Math.round(((matchedCount * 1.0 + partialCount * 0.5) / totalRequired) * 100))
+      : 0;
 
   const durationMs = Date.now() - startTime;
 
