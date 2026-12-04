@@ -173,6 +173,15 @@ export default function LearningPath() {
                 style={{ width: `${progressPercent}%` }}
               />
             </div>
+
+            {learningPath.intro && (
+              <div className="mt-4 p-3.5 rounded-xl bg-[#0E1318] border border-[#1E293B] space-y-1.5">
+                <p className="text-xs text-slate-200 leading-relaxed">{learningPath.intro}</p>
+                <p className="text-[10px] text-slate-400 font-mono">
+                  {learningPath.disclaimer || 'This is a guide, not an official decision.'}
+                </p>
+              </div>
+            )}
           </div>
 
           {/* Sequential Step Timeline */}
