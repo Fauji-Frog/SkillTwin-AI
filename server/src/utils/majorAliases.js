@@ -156,6 +156,8 @@ const MAJOR_DEFINITIONS = [
   }
 ];
 
+const CANONICAL_MAJORS = MAJOR_DEFINITIONS.map((d) => d.canonical);
+
 const ALIAS_TO_CANONICAL = new Map();
 const CANONICAL_TO_SHORT = new Map();
 
@@ -171,6 +173,41 @@ const DEGREE_PREFIX_REGEX =
   /^(?:b\.?\s*sc\.?|b\.?\s*s\.?|b\.?\s*tech\.?|b\.?\s*e\.?|m\.?\s*sc\.?|m\.?\s*s\.?|m\.?\s*tech\.?|bachelor(?:\s+of\s+(?:science|engineering|technology|arts))?|master(?:\s+of\s+(?:science|engineering|technology|arts))?)\s*(?:in|of)?\s+/i;
 
 /**
+ * Resolves a raw major string to a known canonical major name, or null if unknown.
+ */
+function canonicalMajor(rawMajor) {
+  if (!rawMajor || typeof rawMajor !== 'string') {
+    return null;
+  }
+
+  const cleaned = rawMajor.replace(/\s+/g, ' ').trim();
+  if (!cleaned) {
+    return null;
+  }
+
+  const directKey = cleaned.toLowerCase().replace(/\s*&\s*/g, ' and ');
+  if (ALIAS_TO_CANONICAL.has(directKey)) {
+    return ALIAS_TO_CANONICAL.get(directKey);
+  }
+  if (ALIAS_TO_CANONICAL.has(cleaned.toLowerCase())) {
+    return ALIAS_TO_CANONICAL.get(cleaned.toLowerCase());
+  }
+
+  const stripped = cleaned.replace(DEGREE_PREFIX_REGEX, '').trim();
+  if (stripped && stripped !== cleaned) {
+    const strippedKey = stripped.toLowerCase().replace(/\s*&\s*/g, ' and ');
+    if (ALIAS_TO_CANONICAL.has(strippedKey)) {
+      return ALIAS_TO_CANONICAL.get(strippedKey);
+    }
+    if (ALIAS_TO_CANONICAL.has(stripped.toLowerCase())) {
+      return ALIAS_TO_CANONICAL.get(stripped.toLowerCase());
+    }
+  }
+
+  return null;
+}
+
+/**
  * Normalizes a major string into its canonical name if known,
  * or returns a cleaned/trimmed string otherwise.
  */
@@ -184,27 +221,7 @@ function normalizeMajor(rawMajor) {
     return '';
   }
 
-  const directKey = cleaned.toLowerCase().replace(/\s*&\s*/g, ' and ');
-  if (ALIAS_TO_CANONICAL.has(directKey)) {
-    return ALIAS_TO_CANONICAL.get(directKey);
-  }
-  if (ALIAS_TO_CANONICAL.has(cleaned.toLowerCase())) {
-    return ALIAS_TO_CANONICAL.get(cleaned.toLowerCase());
-  }
-
-  // Strip common degree prefixes like "B.Sc. in CSE"
-  const stripped = cleaned.replace(DEGREE_PREFIX_REGEX, '').trim();
-  if (stripped && stripped !== cleaned) {
-    const strippedKey = stripped.toLowerCase().replace(/\s*&\s*/g, ' and ');
-    if (ALIAS_TO_CANONICAL.has(strippedKey)) {
-      return ALIAS_TO_CANONICAL.get(strippedKey);
-    }
-    if (ALIAS_TO_CANONICAL.has(stripped.toLowerCase())) {
-      return ALIAS_TO_CANONICAL.get(stripped.toLowerCase());
-    }
-  }
-
-  return cleaned;
+  return canonicalMajor(cleaned) || cleaned;
 }
 
 /**
@@ -256,6 +273,8 @@ function formatAllowedMajors(allowedMajors = []) {
 
 module.exports = {
   MAJOR_DEFINITIONS,
+  CANONICAL_MAJORS,
+  canonicalMajor,
   normalizeMajor,
   majorsMatch,
   getMajorDisplayLabel,

@@ -7,6 +7,7 @@ const {
   getCirculars,
   getCircularById,
   confirmRequirements,
+  updateProfileRequirements,
   analyzeSkillGap
 } = require('../controllers/jobCircularController');
 const { authenticate } = require('../middleware/auth');
@@ -40,8 +41,9 @@ router.post('/job-circulars', authenticate, upload.single('file'), submitCircula
 router.get('/job-circulars', authenticate, getCirculars);
 router.get('/job-circulars/:id', authenticate, getCircularById);
 
-// FR-09: Explicit Review & Confirmation of Extracted Skills
+// FR-09: Explicit Review & Confirmation of Extracted Skills & Profile Requirements
 router.post('/job-circulars/:id/confirm-requirements', authenticate, confirmRequirements);
+router.put('/job-circulars/:id/profile-requirements', authenticate, updateProfileRequirements);
 
 // FR-10 - FR-13: Evidence-Grounded Gap Analysis
 router.post('/job-circulars/:id/analyze', authenticate, analyzeSkillGap);
