@@ -17,6 +17,7 @@ const reportRoutes = require('./routes/reportRoutes');
 const statsRoutes = require('./routes/statsRoutes');
 const learningPathRoutes = require('./routes/learningPathRoutes');
 const assessmentRoutes = require('./routes/assessmentRoutes');
+const adminRoutes = require('./routes/adminRoutes');
 
 const app = express();
 
@@ -65,6 +66,7 @@ app.use('/api', reportRoutes);
 app.use('/api', statsRoutes);
 app.use('/api', learningPathRoutes);
 app.use('/api', assessmentRoutes);
+app.use('/api/admin', adminRoutes);
 
 // Serve static frontend assets from client/dist if built
 const clientDist = path.resolve(__dirname, '../../client/dist');
