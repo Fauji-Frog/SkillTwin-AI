@@ -18,21 +18,27 @@ const defaultData = {
   evidenceChunks: [],
   jobCirculars: [],
   jobRequirements: [],
-  reports: []
+  reports: [],
+  learningResources: [],
+  assessments: [],
+  settings: []
 };
 
 function readDb() {
   try {
     if (!fs.existsSync(dataFile)) {
       fs.writeFileSync(dataFile, JSON.stringify(defaultData, null, 2), 'utf-8');
-      return defaultData;
+      return { ...defaultData };
     }
     const raw = fs.readFileSync(dataFile, 'utf-8');
     const parsed = JSON.parse(raw);
     if (!parsed.evidenceChunks) parsed.evidenceChunks = [];
+    if (!parsed.learningResources) parsed.learningResources = [];
+    if (!parsed.assessments) parsed.assessments = [];
+    if (!parsed.settings) parsed.settings = [];
     return parsed;
   } catch (err) {
-    return defaultData;
+    return { ...defaultData };
   }
 }
 

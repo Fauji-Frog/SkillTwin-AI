@@ -25,16 +25,20 @@ export default function Sidebar() {
     navigate('/login');
   };
 
-  const navItems = [
-    { name: 'Overview', to: '/', icon: LayoutGrid },
-    { name: 'My skills', to: '/skills', icon: Award },
-    { name: 'Evidence', to: '/evidence', icon: FileCheck },
-    { name: 'Job matching', to: '/jobs', icon: Briefcase },
-    { name: 'Gap reports', to: '/reports', icon: BarChart3 },
-    { name: 'Learning path', to: '/learning-path', icon: Compass },
-    { name: 'Assessments', to: '/assessments', icon: GraduationCap },
-    { name: 'Student profile', to: '/profile', icon: User }
-  ];
+  const isAdmin = user?.role === 'admin';
+
+  const navItems = isAdmin
+    ? [{ name: 'Admin', to: '/admin', icon: ShieldCheck }]
+    : [
+        { name: 'Overview', to: '/', icon: LayoutGrid },
+        { name: 'My skills', to: '/skills', icon: Award },
+        { name: 'Evidence', to: '/evidence', icon: FileCheck },
+        { name: 'Job matching', to: '/jobs', icon: Briefcase },
+        { name: 'Gap reports', to: '/reports', icon: BarChart3 },
+        { name: 'Learning path', to: '/learning-path', icon: Compass },
+        { name: 'Assessments', to: '/assessments', icon: GraduationCap },
+        { name: 'Student profile', to: '/profile', icon: User }
+      ];
 
   // Generate user initials
   const initials = user?.name

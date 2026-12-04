@@ -6,15 +6,17 @@ const {
   updateExperience,
   deleteExperience
 } = require('../controllers/profileController');
-const { authenticate } = require('../middleware/auth');
+const { authenticate, requireRole } = require('../middleware/auth');
 
 const router = express.Router();
 
-router.get('/profile', authenticate, getProfile);
-router.put('/profile', authenticate, updateProfile);
+const studentOnly = [authenticate, requireRole('student')];
 
-router.post('/profile/experience', authenticate, addExperience);
-router.put('/profile/experience/:expId', authenticate, updateExperience);
-router.delete('/profile/experience/:expId', authenticate, deleteExperience);
+router.get('/profile', ...studentOnly, getProfile);
+router.put('/profile', ...studentOnly, updateProfile);
+
+router.post('/profile/experience', ...studentOnly, addExperience);
+router.put('/profile/experience/:expId', ...studentOnly, updateExperience);
+router.delete('/profile/experience/:expId', ...studentOnly, deleteExperience);
 
 module.exports = router;

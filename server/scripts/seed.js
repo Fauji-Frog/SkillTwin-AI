@@ -14,7 +14,9 @@ const {
   seedLearningResourcesJson,
   seedAssessmentsJson,
   seedLearningResourcesMongo,
-  seedAssessmentsMongo
+  seedAssessmentsMongo,
+  seedAdminUserJson,
+  seedAdminUserMongo
 } = require('../src/services/contentSeedService');
 
 const DEFAULT_SKILLS = [
@@ -226,8 +228,10 @@ async function seed({ skipMongo = false } = {}) {
     });
   }
 
+  await seedAdminUserJson({ dbObj: db });
+
   writeDb(db);
-  console.log('[Seed] JSON database updated (skills, learning resources, assessments, demo user).');
+  console.log('[Seed] JSON database updated (skills, learning resources, assessments, admin check, demo user).');
 
   // Upsert catalog, learning resources, and assessments to MongoDB if configured
   const mongoUri = process.env.MONGODB_URI || env.MONGODB_URI;
@@ -243,7 +247,8 @@ async function seed({ skipMongo = false } = {}) {
       }
       await seedLearningResourcesMongo();
       await seedAssessmentsMongo();
-      console.log('[Seed] Skills, LearningResources, and Assessments synchronized to MongoDB with upsert.');
+      await seedAdminUserMongo();
+      console.log('[Seed] Skills, LearningResources, Assessments, and Admin account synchronized to MongoDB.');
       await mongoose.disconnect();
     } catch (mErr) {
       console.log(`[Seed] MongoDB sync skipped (${mErr.message}).`);

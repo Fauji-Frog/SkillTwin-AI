@@ -1,10 +1,12 @@
 const express = require('express');
 const { getOrGeneratePath, updateStepStatus } = require('../controllers/learningPathController');
-const { authenticate } = require('../middleware/auth');
+const { authenticate, requireRole } = require('../middleware/auth');
 
 const router = express.Router();
 
-router.get('/learning-paths/:reportId', authenticate, getOrGeneratePath);
-router.patch('/learning-paths/:pathId/steps/:stepId', authenticate, updateStepStatus);
+const studentOnly = [authenticate, requireRole('student')];
+
+router.get('/learning-paths/:reportId', ...studentOnly, getOrGeneratePath);
+router.patch('/learning-paths/:pathId/steps/:stepId', ...studentOnly, updateStepStatus);
 
 module.exports = router;

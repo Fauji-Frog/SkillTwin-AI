@@ -9,7 +9,7 @@ const {
   deleteEvidence,
   semanticSearch
 } = require('../controllers/evidenceController');
-const { authenticate } = require('../middleware/auth');
+const { authenticate, requireRole } = require('../middleware/auth');
 const env = require('../config/env');
 
 const uploadDir = path.resolve(__dirname, '../../uploads');
@@ -35,10 +35,12 @@ const upload = multer({
 
 const router = express.Router();
 
-router.post('/evidence', authenticate, upload.single('file'), uploadEvidence);
-router.get('/evidence', authenticate, getEvidenceList);
-router.get('/evidence/search', authenticate, semanticSearch);
-router.get('/evidence/:id', authenticate, getEvidenceById);
-router.delete('/evidence/:id', authenticate, deleteEvidence);
+const studentOnly = [authenticate, requireRole('student')];
+
+router.post('/evidence', ...studentOnly, upload.single('file'), uploadEvidence);
+router.get('/evidence', ...studentOnly, getEvidenceList);
+router.get('/evidence/search', ...studentOnly, semanticSearch);
+router.get('/evidence/:id', ...studentOnly, getEvidenceById);
+router.delete('/evidence/:id', ...studentOnly, deleteEvidence);
 
 module.exports = router;

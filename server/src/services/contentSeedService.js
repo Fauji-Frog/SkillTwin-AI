@@ -1,7 +1,9 @@
 const fs = require('fs');
 const path = require('path');
+const bcrypt = require('bcryptjs');
 const LearningResource = require('../models/LearningResource');
 const Assessment = require('../models/Assessment');
+const User = require('../models/User');
 const { readDb, writeDb, generateId } = require('./store');
 
 const RESOURCES_SEED_PATH = path.resolve(__dirname, '../../seed/learningResources.json');
@@ -139,11 +141,103 @@ async function seedAssessmentsMongo() {
   }
 }
 
+/**
+ * Idempotently seeds or updates the admin user in the JSON store using env credentials.
+ * Never hardcodes a password: skips with warning when email or password is not provided.
+ */
+async function seedAdminUserJson({
+  email = process.env.ADMIN_EMAIL,
+  password = process.env.ADMIN_PASSWORD,
+  name = process.env.ADMIN_NAME || 'System Administrator',
+  dbObj = null
+} = {}) {
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  const cleanPassword = String(password || '');
+
+  if (!cleanEmail || !cleanPassword) {
+    console.warn('[Seed] ADMIN_EMAIL or ADMIN_PASSWORD not set — skipping admin user seed.');
+    return { seeded: false, skipped: true, reason: 'ADMIN_EMAIL and ADMIN_PASSWORD are required' };
+  }
+
+  const db = dbObj || readDb();
+  if (!Array.isArray(db.users)) db.users = [];
+
+  const passwordHash = await bcrypt.hash(cleanPassword, 10);
+  const idx = db.users.findIndex((u) => String(u.email || '').toLowerCase() === cleanEmail);
+
+  let record;
+  if (idx === -1) {
+    const id = generateId();
+    record = {
+      id,
+      _id: id,
+      name,
+      email: cleanEmail,
+      passwordHash,
+      role: 'admin',
+      isActive: true,
+      lastLoginAt: null,
+      createdAt: new Date().toISOString()
+    };
+    db.users.push(record);
+  } else {
+    db.users[idx] = {
+      ...db.users[idx],
+      name: db.users[idx].name || name,
+      email: cleanEmail,
+      passwordHash,
+      role: 'admin',
+      isActive: true,
+      updatedAt: new Date().toISOString()
+    };
+    record = db.users[idx];
+  }
+
+  if (!dbObj) writeDb(db);
+  return { seeded: true, skipped: false, userId: record.id || record._id, email: cleanEmail };
+}
+
+/**
+ * Idempotently seeds or updates the admin user in MongoDB using env credentials.
+ */
+async function seedAdminUserMongo({
+  email = process.env.ADMIN_EMAIL,
+  password = process.env.ADMIN_PASSWORD,
+  name = process.env.ADMIN_NAME || 'System Administrator'
+} = {}) {
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  const cleanPassword = String(password || '');
+
+  if (!cleanEmail || !cleanPassword) {
+    console.warn('[Seed] ADMIN_EMAIL or ADMIN_PASSWORD not set — skipping MongoDB admin user seed.');
+    return { seeded: false, skipped: true, reason: 'ADMIN_EMAIL and ADMIN_PASSWORD are required' };
+  }
+
+  const passwordHash = await bcrypt.hash(cleanPassword, 10);
+  const res = await User.findOneAndUpdate(
+    { email: cleanEmail },
+    {
+      $set: {
+        name,
+        email: cleanEmail,
+        passwordHash,
+        role: 'admin',
+        isActive: true
+      }
+    },
+    { upsert: true, new: true }
+  );
+
+  return { seeded: true, skipped: false, userId: res._id.toString(), email: cleanEmail };
+}
+
 module.exports = {
   loadSeedResources,
   loadSeedAssessments,
   seedLearningResourcesJson,
   seedAssessmentsJson,
   seedLearningResourcesMongo,
-  seedAssessmentsMongo
+  seedAssessmentsMongo,
+  seedAdminUserJson,
+  seedAdminUserMongo
 };
