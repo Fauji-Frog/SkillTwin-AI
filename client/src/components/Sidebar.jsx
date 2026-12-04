@@ -12,7 +12,8 @@ import {
   LogOut,
   Compass,
   GraduationCap,
-  User
+  User,
+  Bot
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
@@ -37,6 +38,7 @@ export default function Sidebar() {
         { name: 'Gap reports', to: '/reports', icon: BarChart3 },
         { name: 'Learning path', to: '/learning-path', icon: Compass },
         { name: 'Assessments', to: '/assessments', icon: GraduationCap },
+        { name: 'Skill Coach', to: '/coach', icon: Bot },
         { name: 'Student profile', to: '/profile', icon: User }
       ];
 

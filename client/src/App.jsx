@@ -13,6 +13,7 @@ import GapReports from './pages/GapReports';
 import Profile from './pages/Profile';
 import LearningPath from './pages/LearningPath';
 import Assessments from './pages/Assessments';
+import SkillCoach from './pages/SkillCoach';
 import Admin from './pages/Admin';
 import ProtectedRoute from './components/ProtectedRoute';
 
@@ -54,6 +55,7 @@ function ProtectedLayout() {
             <Route path="/reports" element={<GapReports />} />
             <Route path="/learning-path" element={<LearningPath />} />
             <Route path="/assessments" element={<Assessments />} />
+            <Route path="/coach" element={<SkillCoach />} />
             <Route path="/profile" element={<Profile />} />
             <Route element={<ProtectedRoute allowedRoles={['admin']} />}>
               <Route path="/admin" element={<Admin />} />
