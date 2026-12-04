@@ -23,6 +23,8 @@ export default function Navbar() {
         return 'LEARNING PATH';
       case '/assessments':
         return 'ASSESSMENTS';
+      case '/coach':
+        return 'AI SKILL COACH';
       case '/profile':
         return 'STUDENT PROFILE';
       case '/admin':
