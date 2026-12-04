@@ -5,7 +5,7 @@ const pathStepSchema = new mongoose.Schema({
   title: { type: String, required: true },
   description: { type: String },
   resourceType: { type: String, default: 'course' },
-  url: { type: String, required: true },
+  url: { type: String, default: '' },
   level: { type: String, default: 'Beginner' },
   practiceTask: { type: String },
   status: { type: String, enum: ['todo', 'in_progress', 'done'], default: 'todo' },
