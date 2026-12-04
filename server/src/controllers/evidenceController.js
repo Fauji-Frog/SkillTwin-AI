@@ -39,11 +39,13 @@ async function recomputeReportsForStudent(profileId) {
         );
         if (reqs.length === 0) continue;
 
-        const analysis = runGapAnalysis({
+        const analysis = await runGapAnalysis({
+          profileId,
           requirements: reqs,
           studentSkills,
           studentEvidences,
-          evidenceChunks: studentChunks
+          evidenceChunks: studentChunks,
+          skillCatalog: db.skills || []
         });
 
         const circular = (db.jobCirculars || []).find((c) => (c.id || c._id) === report.circularId);
@@ -91,16 +93,19 @@ async function recomputeReportsForStudent(profileId) {
     const studentEvidences = await Evidence.find({ studentProfileId: profileId, status: 'processed' });
     const studentChunks = await EvidenceChunk.find({ studentProfileId: profileId });
     const studentProfile = await StudentProfile.findById(profileId);
+    const skillCatalog = await Skill.find({ isActive: true }).lean();
 
     for (const report of reports) {
-      const reqs = await JobRequirement.find({ circularId: report.circularId, confirmed: true });
+      const reqs = await JobRequirement.find({ circularId: report.circularId, confirmed: true }).populate('skillId');
       if (reqs.length === 0) continue;
 
-      const analysis = runGapAnalysis({
+      const analysis = await runGapAnalysis({
+        profileId,
         requirements: reqs,
         studentSkills,
         studentEvidences,
-        evidenceChunks: studentChunks
+        evidenceChunks: studentChunks,
+        skillCatalog
       });
 
       const circular = await JobCircular.findById(report.circularId);

@@ -595,26 +595,50 @@ export default function GapReports() {
                       </div>
                     )}
 
-                    {/* Supporting Evidence Citations (Evidence Grounding) */}
-                    {item.supportingEvidence && item.supportingEvidence.length > 0 && (
-                      <div className="mt-3 pt-3 border-t border-[#1E293B] space-y-2">
-                        <div className="text-[10px] uppercase font-bold text-[#A3E635] tracking-wider flex items-center gap-1">
-                          <FileCheck className="w-3 h-3" />
-                          <span>Grounding Evidence Artifacts ({item.supportingEvidence.length})</span>
-                        </div>
-                        {item.supportingEvidence.map((ev, idx) => (
-                          <div
-                            key={idx}
-                            className="bg-[#121820] border border-[#1B2430] p-2.5 rounded-lg text-xs"
-                          >
-                            <div className="font-bold text-slate-200">{ev.title}</div>
-                            <div className="text-[11px] text-slate-400 font-mono mt-1 leading-relaxed">
-                              "{ev.snippet}"
-                            </div>
+                    {/* Supporting Evidence Citations (Evidence Grounding for matched & partial only) */}
+                    {(item.status === 'matched' || item.status === 'partial') &&
+                      ((item.supportingEvidence && item.supportingEvidence.length > 0) || item.evidenceSnippet) && (
+                        <div className="mt-3 pt-3 border-t border-[#1E293B] space-y-2">
+                          <div className="text-[10px] uppercase font-bold text-[#A3E635] tracking-wider flex items-center gap-1">
+                            <FileCheck className="w-3 h-3" />
+                            <span>
+                              Grounding Evidence Artifacts ({item.supportingEvidence?.length || 1})
+                            </span>
                           </div>
-                        ))}
-                      </div>
-                    )}
+                          {(item.supportingEvidence && item.supportingEvidence.length > 0
+                            ? item.supportingEvidence
+                            : [
+                                {
+                                  evidenceId: item.bestEvidenceId,
+                                  title: item.bestEvidenceTitle || 'Uploaded Evidence',
+                                  snippet: item.evidenceSnippet,
+                                  similarity: item.similarity
+                                }
+                              ]
+                          ).map((ev, idx) => (
+                            <div
+                              key={idx}
+                              className="bg-[#121820] border border-[#1B2430] p-2.5 rounded-lg text-xs"
+                            >
+                              <div className="flex items-center justify-between gap-2 flex-wrap">
+                                <div className="font-bold text-slate-200">
+                                  Found in: {ev.title}
+                                </div>
+                                {typeof ev.similarity === 'number' && (
+                                  <span className="text-[10px] font-mono text-[#A3E635]/90 bg-[#182619] border border-[#2E4A28] px-1.5 py-0.5 rounded">
+                                    Similarity: {Math.round(ev.similarity * 100)}%
+                                  </span>
+                                )}
+                              </div>
+                              {ev.snippet && (
+                                <div className="text-[11px] text-slate-400 font-mono mt-1 leading-relaxed">
+                                  "{ev.snippet}"
+                                </div>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      )}
 
                     {/* Inline Flag Form */}
                     {flaggingItemId === itemId && (
