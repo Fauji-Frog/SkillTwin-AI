@@ -1,0 +1,1 @@
+Designed clickable low-fidelity wireframes, interactive user flow prototypes, auto-layout UI cards, typography scales, and reusable component color libraries inside Figma prior to frontend sprint handoff and accessibility review.

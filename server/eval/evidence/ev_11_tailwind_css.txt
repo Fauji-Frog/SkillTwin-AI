@@ -1,0 +1,1 @@
+Styled dark-mode responsive layouts with Tailwind CSS utility classes, custom spacing grids, accessible color contrast tokens, focus ring indicators, and clean mobile breakpoints for dashboard and report screens.

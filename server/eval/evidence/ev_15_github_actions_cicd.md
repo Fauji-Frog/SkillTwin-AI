@@ -1,0 +1,1 @@
+Configured GitHub Actions CI/CD workflows running automated dependency caching, integration test suites, static security checks, and Vite production bundle builds automatically on every incoming pull request.

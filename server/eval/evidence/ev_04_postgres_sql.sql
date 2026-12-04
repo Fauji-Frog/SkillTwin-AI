@@ -1,0 +1,1 @@
+Authored relational PostgreSQL schemas, normalized foreign key tables, SQL window functions, common table expressions, and b-tree query indexes to optimize analytical reporting throughput across high-volume university course enrollment transactions.

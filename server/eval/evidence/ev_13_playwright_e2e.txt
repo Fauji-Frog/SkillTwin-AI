@@ -1,0 +1,1 @@
+Built browser end-to-end testing scripts with Playwright verifying authenticated student logins, inline form validation errors, dashboard charts rendering, file upload flows, and resume PDF download responses automatically.

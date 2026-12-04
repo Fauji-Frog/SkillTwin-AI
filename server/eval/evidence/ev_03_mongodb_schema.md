@@ -1,0 +1,1 @@
+Designed NoSQL document collections in MongoDB using Mongoose schemas, compound indexes for fast query lookups, schema validation constraints, atomic update operators, and aggregation pipelines to compute student skill analytics across multiple cohorts.
