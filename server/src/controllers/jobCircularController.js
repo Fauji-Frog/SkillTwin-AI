@@ -598,11 +598,13 @@ exports.analyzeSkillGap = async (req, res, next) => {
       );
 
       // Perform genuine evidence-grounded RAG gap analysis
-      const analysis = runGapAnalysis({
+      const analysis = await runGapAnalysis({
+        profileId,
         requirements: reqs,
         studentSkills,
         studentEvidences,
-        evidenceChunks
+        evidenceChunks,
+        skillCatalog: db.skills || []
       });
 
       const profileChecks = circular.profileRequirements
@@ -675,12 +677,15 @@ exports.analyzeSkillGap = async (req, res, next) => {
     const studentEvidences = await Evidence.find({ studentProfileId: profileId, status: 'processed' });
     const evidenceChunks = await EvidenceChunk.find({ studentProfileId: profileId });
     const studentProfile = await StudentProfile.findById(profileId);
+    const skillCatalog = await Skill.find({ isActive: true }).lean();
 
-    const analysis = runGapAnalysis({
+    const analysis = await runGapAnalysis({
+      profileId,
       requirements: reqs,
       studentSkills,
       studentEvidences,
-      evidenceChunks
+      evidenceChunks,
+      skillCatalog
     });
 
     const profileChecks = circular.profileRequirements
