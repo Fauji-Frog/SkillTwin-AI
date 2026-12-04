@@ -1,0 +1,522 @@
+[
+  {
+    "skillName": "JavaScript",
+    "title": "JavaScript Core Principles Quiz",
+    "category": "Programming Language",
+    "scoringRule": "1 point per question. Beginner <40%, Intermediate 40-74%, Advanced >=75%",
+    "questions": [
+      {
+        "text": "What will be logged by: console.log(typeof NaN);",
+        "options": ["number", "NaN", "undefined", "object"],
+        "correctIndex": 0,
+        "explanation": "In JavaScript, NaN (Not-a-Number) is formally of type number according to IEEE 754 specification."
+      },
+      {
+        "text": "Which queue handles Promise.then callbacks in the JavaScript event loop?",
+        "options": ["Macrotask queue", "Microtask queue", "Render queue", "Call stack"],
+        "correctIndex": 1,
+        "explanation": "Promise callbacks are scheduled on the microtask queue, which has higher priority than the macrotask queue."
+      },
+      {
+        "text": "What is the primary characteristic of a closure in JavaScript?",
+        "options": [
+          "A function that has no parameters",
+          "A function that retains access to its lexical scope even when executed outside that scope",
+          "A function that executes immediately upon definition",
+          "A function that cannot be reassigned"
+        ],
+        "correctIndex": 1,
+        "explanation": "A closure is the combination of a function and the lexical environment within which that function was declared."
+      },
+      {
+        "text": "How does Object.freeze() differ from Object.seal()?",
+        "options": [
+          "Object.freeze makes properties read-only and prevents adding/deleting; Object.seal prevents adding/deleting but allows modifying existing writable properties",
+          "They are identical",
+          "Object.seal is permanent, Object.freeze can be undone",
+          "Object.freeze only works on arrays"
+        ],
+        "correctIndex": 0,
+        "explanation": "Object.freeze prevents property modification, while Object.seal allows value mutation of existing writable properties."
+      },
+      {
+        "text": "What is the return value of Array.prototype.reduce when no initialValue is provided and the array is empty?",
+        "options": ["undefined", "null", "0", "TypeError is thrown"],
+        "correctIndex": 3,
+        "explanation": "Calling reduce on an empty array with no initialValue throws a TypeError in JavaScript."
+      }
+    ]
+  },
+  {
+    "skillName": "Node.js",
+    "title": "Node.js Asynchronous Runtime Assessment",
+    "category": "Backend",
+    "scoringRule": "1 point per question. Beginner <40%, Intermediate 40-74%, Advanced >=75%",
+    "questions": [
+      {
+        "text": "Which library powers the asynchronous event loop and thread pool in Node.js?",
+        "options": ["V8 Engine", "libuv", "OpenSSL", "npm"],
+        "correctIndex": 1,
+        "explanation": "libuv is the multi-platform C library that handles the event loop and thread pool in Node.js."
+      },
+      {
+        "text": "What is the default size of the libuv worker thread pool in Node.js?",
+        "options": ["2 threads", "4 threads", "8 threads", "Unlimited"],
+        "correctIndex": 1,
+        "explanation": "By default, the libuv thread pool (UV_THREADPOOL_SIZE) defaults to 4 threads."
+      },
+      {
+        "text": "Which method should be used to protect express applications against known HTTP header vulnerabilities?",
+        "options": ["cors()", "helmet()", "cookie-parser()", "morgan()"],
+        "correctIndex": 1,
+        "explanation": "helmet sets sensible HTTP security headers such as X-Content-Type-Options, Strict-Transport-Security, etc."
+      },
+      {
+        "text": "What is the primary benefit of using Streams over fs.readFile for large files in Node.js?",
+        "options": [
+          "Streams execute synchronously",
+          "Streams process data chunk by chunk without buffering the entire file into memory",
+          "Streams automatically compress files",
+          "Streams disable CPU interrupts"
+        ],
+        "correctIndex": 1,
+        "explanation": "Streams maintain constant, low memory overhead by reading and piping chunk by chunk."
+      },
+      {
+        "text": "Where should unhandled promise rejections be trapped globally in a Node process?",
+        "options": [
+          "process.on(\"unhandledRejection\", ...)",
+          "window.onerror",
+          "try/catch in main",
+          "console.error"
+        ],
+        "correctIndex": 0,
+        "explanation": "The process event \"unhandledRejection\" is the standard handler for untrapped promise rejections."
+      }
+    ]
+  },
+  {
+    "skillName": "React",
+    "title": "React Components & State Management Quiz",
+    "category": "Frontend",
+    "scoringRule": "1 point per question. Beginner <40%, Intermediate 40-74%, Advanced >=75%",
+    "questions": [
+      {
+        "text": "What is the purpose of the key prop in React lists?",
+        "options": [
+          "To style list items",
+          "To help React identify which items have changed, been added, or been removed during reconciliation",
+          "To access index in CSS",
+          "To trigger useEffect"
+        ],
+        "correctIndex": 1,
+        "explanation": "Keys provide stable identity across renders so React can efficiently reorder and diff DOM nodes."
+      },
+      {
+        "text": "What does the dependency array in useEffect([a, b]) signify?",
+        "options": [
+          "The hook runs only once on mount",
+          "The effect re-runs only if reference identity of \"a\" or \"b\" changes between renders",
+          "The effect executes in parallel threads",
+          "The dependencies are memoized functions"
+        ],
+        "correctIndex": 1,
+        "explanation": "React compares each dependency using Object.is; if any have changed, the effect re-runs."
+      },
+      {
+        "text": "When should you use useCallback instead of declaring an inline function?",
+        "options": [
+          "For every single function in React",
+          "When passing a callback to an optimized child component that relies on reference equality to prevent re-renders",
+          "To run calculations asynchronously",
+          "To replace Redux"
+        ],
+        "correctIndex": 1,
+        "explanation": "useCallback memoizes callback references, useful when passed to React.memo wrapped children."
+      },
+      {
+        "text": "What happens if you mutate state directly instead of calling setState / dispatch?",
+        "options": [
+          "React throws a compilation error",
+          "React does not know state has changed and fails to schedule a re-render",
+          "The browser crashes",
+          "The state is automatically cloned"
+        ],
+        "correctIndex": 1,
+        "explanation": "Direct mutations bypass React reconciliation cycle and will not trigger component updates."
+      },
+      {
+        "text": "What is the role of React.StrictMode?",
+        "options": [
+          "Forces TypeScript validation",
+          "Highlights potential problems, verifies side-effect purity by double-invoking lifecycle methods in development",
+          "Minifies JavaScript bundles",
+          "Disables developer tools"
+        ],
+        "correctIndex": 1,
+        "explanation": "StrictMode activates additional checks and warnings, including double-invoking component renders in dev."
+      }
+    ]
+  },
+  {
+    "skillName": "Python",
+    "title": "Python Fundamentals & Data Structures Quiz",
+    "category": "Programming Language",
+    "scoringRule": "1 point per question. Beginner <40%, Intermediate 40-74%, Advanced >=75%",
+    "questions": [
+      {
+        "text": "Which built-in Python data structure is immutable and preserves element order?",
+        "options": ["list", "dict", "tuple", "set"],
+        "correctIndex": 2,
+        "explanation": "A tuple is an ordered, immutable sequence in Python, unlike lists, dicts, and sets."
+      },
+      {
+        "text": "What does the expression [x * 2 for x in range(3)] evaluate to in Python?",
+        "options": ["[0, 2, 4]", "[2, 4, 6]", "[0, 1, 2]", "(0, 2, 4)"],
+        "correctIndex": 0,
+        "explanation": "range(3) yields 0, 1, 2; multiplying each by 2 in a list comprehension produces [0, 2, 4]."
+      },
+      {
+        "text": "Why is using a mutable object like [] as a default function argument discouraged in Python?",
+        "options": [
+          "It causes a SyntaxError at import time",
+          "The default list is created once at function definition and shared across calls",
+          "Python converts default lists into tuples automatically",
+          "It prevents recursion"
+        ],
+        "correctIndex": 1,
+        "explanation": "Default argument values in Python are evaluated once when def executes, so mutations persist across calls."
+      },
+      {
+        "text": "Which statement ensures a file handle is closed automatically even if an exception occurs?",
+        "options": [
+          "open('data.txt')",
+          "with open('data.txt') as f:",
+          "try: open('data.txt')",
+          "import close from os"
+        ],
+        "correctIndex": 1,
+        "explanation": "The with statement uses the file object's context manager to close it automatically upon block exit."
+      },
+      {
+        "text": "What is the time complexity of looking up a key in a Python dict on average?",
+        "options": ["O(n)", "O(log n)", "O(1)", "O(n log n)"],
+        "correctIndex": 2,
+        "explanation": "Python dictionaries are implemented as hash tables, giving O(1) average-case key lookup."
+      }
+    ]
+  },
+  {
+    "skillName": "SQL",
+    "title": "Relational Databases & SQL Querying Quiz",
+    "category": "Database",
+    "scoringRule": "1 point per question. Beginner <40%, Intermediate 40-74%, Advanced >=75%",
+    "questions": [
+      {
+        "text": "Which SQL clause filters groups after a GROUP BY aggregation has been computed?",
+        "options": ["WHERE", "HAVING", "ORDER BY", "DISTINCT"],
+        "correctIndex": 1,
+        "explanation": "WHERE filters rows before grouping, whereas HAVING filters aggregated groups after GROUP BY."
+      },
+      {
+        "text": "What does a LEFT JOIN return when a row in the left table has no matching row in the right table?",
+        "options": [
+          "The left row is omitted",
+          "An error is raised",
+          "The left row is kept with NULL values for the right table's columns",
+          "Both tables are cleared"
+        ],
+        "correctIndex": 2,
+        "explanation": "LEFT JOIN preserves every row from the left table and fills unmatched right-table columns with NULL."
+      },
+      {
+        "text": "In ACID transactions, what does the 'A' (Atomicity) guarantee?",
+        "options": [
+          "Queries automatically use indexes",
+          "All operations in a transaction succeed together or none are applied",
+          "Data is replicated across regions",
+          "Schema changes require no locks"
+        ],
+        "correctIndex": 1,
+        "explanation": "Atomicity ensures a transaction is treated as a single indivisible unit that either commits completely or rolls back."
+      },
+      {
+        "text": "Which SQL keyword removes duplicate rows from a SELECT result set?",
+        "options": ["UNIQUE", "GROUP", "DISTINCT", "FILTER"],
+        "correctIndex": 2,
+        "explanation": "SELECT DISTINCT eliminates duplicate rows from the query output."
+      },
+      {
+        "text": "What is the primary purpose of a database index on a table column?",
+        "options": [
+          "To compress row text",
+          "To speed up data retrieval queries at the cost of extra storage and write overhead",
+          "To encrypt column values",
+          "To enforce NOT NULL automatically"
+        ],
+        "correctIndex": 1,
+        "explanation": "Indexes (commonly B-trees) accelerate lookups and range scans while adding slight write and storage overhead."
+      }
+    ]
+  },
+  {
+    "skillName": "Git",
+    "title": "Git Version Control & Branching Quiz",
+    "category": "DevOps & Tools",
+    "scoringRule": "1 point per question. Beginner <40%, Intermediate 40-74%, Advanced >=75%",
+    "questions": [
+      {
+        "text": "What is the difference between `git fetch` and `git pull`?",
+        "options": [
+          "git fetch downloads remote commits without modifying your working branch; git pull also merges/rebases them",
+          "git pull only updates tags",
+          "git fetch deletes untracked files",
+          "They perform the exact same operation"
+        ],
+        "correctIndex": 0,
+        "explanation": "git fetch updates remote-tracking refs safely, whereas git pull fetches and immediately integrates changes into the current branch."
+      },
+      {
+        "text": "Which command creates a new branch and immediately switches to it?",
+        "options": [
+          "git branch new-feature",
+          "git checkout -b new-feature",
+          "git merge new-feature",
+          "git init new-feature"
+        ],
+        "correctIndex": 1,
+        "explanation": "git checkout -b <name> (or git switch -c <name>) creates the branch and checks it out."
+      },
+      {
+        "text": "Which command moves uncommitted working-tree changes out of the way temporarily without committing them?",
+        "options": ["git reset --hard", "git stash", "git clean -fd", "git rebase"],
+        "correctIndex": 1,
+        "explanation": "git stash saves modified tracked changes onto a stack so you can re-apply them later."
+      },
+      {
+        "text": "What happens when a merge conflict occurs during `git merge`?",
+        "options": [
+          "Git deletes both conflicting files",
+          "Git pauses the merge and marks conflicting sections with <<<<<<<, =======, and >>>>>>> markers for manual resolution",
+          "Git automatically picks the older commit",
+          "The remote repository is locked permanently"
+        ],
+        "correctIndex": 1,
+        "explanation": "Git inserts conflict markers into affected files and waits for you to resolve, stage, and commit."
+      },
+      {
+        "text": "Which command safely creates a new commit that undoes the changes of a published commit without rewriting shared history?",
+        "options": ["git revert <commit>", "git reset --hard HEAD~1", "git push --force", "git commit --amend"],
+        "correctIndex": 0,
+        "explanation": "git revert records a new inverse commit, preserving existing commit history on shared branches."
+      }
+    ]
+  },
+  {
+    "skillName": "Docker",
+    "title": "Docker Containers & Images Quiz",
+    "category": "DevOps & Tools",
+    "scoringRule": "1 point per question. Beginner <40%, Intermediate 40-74%, Advanced >=75%",
+    "questions": [
+      {
+        "text": "What is the primary difference between a Docker image and a Docker container?",
+        "options": [
+          "An image is a read-only template; a container is a runnable instance of an image",
+          "A container is stored on Docker Hub; an image only exists in RAM",
+          "Images can only run on Windows",
+          "Containers cannot expose network ports"
+        ],
+        "correctIndex": 0,
+        "explanation": "An image is an immutable packaged filesystem and metadata template; a container is a running (or stopped) instance created from it."
+      },
+      {
+        "text": "Which Dockerfile instruction defines the command executed when a container starts?",
+        "options": ["FROM", "COPY", "CMD", "ENV"],
+        "correctIndex": 2,
+        "explanation": "CMD provides the default executable/arguments when a container starts from the built image."
+      },
+      {
+        "text": "Why do multi-stage builds help in Dockerfiles?",
+        "options": [
+          "They allow running multiple operating system kernels",
+          "They discard build-time dependencies from the final image, producing smaller and more secure images",
+          "They disable layer caching",
+          "They automatically push images to production"
+        ],
+        "correctIndex": 1,
+        "explanation": "Multi-stage builds copy only the compiled artifacts into a lean runtime base image, reducing size and attack surface."
+      },
+      {
+        "text": "How should persistent database data survive when a Docker container is removed and recreated?",
+        "options": [
+          "Store data inside /tmp inside the container",
+          "Mount a Docker volume or bind mount",
+          "Increase container memory limit",
+          "Use docker build --no-cache"
+        ],
+        "correctIndex": 1,
+        "explanation": "Docker volumes and bind mounts persist data outside the container's ephemeral writable layer."
+      },
+      {
+        "text": "What does the `-p 8080:3000` flag do in `docker run`?",
+        "options": [
+          "Maps host port 8080 to container port 3000",
+          "Maps container port 8080 to host port 3000",
+          "Limits CPU cores to 8080",
+          "Runs 3000 container replicas"
+        ],
+        "correctIndex": 0,
+        "explanation": "In -p HOST:CONTAINER, host port 8080 forwards traffic to port 3000 inside the container."
+      }
+    ]
+  },
+  {
+    "skillName": "HTML",
+    "title": "Semantic HTML & Web Accessibility Quiz",
+    "category": "Frontend",
+    "scoringRule": "1 point per question. Beginner <40%, Intermediate 40-74%, Advanced >=75%",
+    "questions": [
+      {
+        "text": "Which HTML element represents the main dominant content unique to a document?",
+        "options": ["<div class=\"content\">", "<main>", "<section>", "<aside>"],
+        "correctIndex": 1,
+        "explanation": "The semantic <main> landmark identifies the primary content of the <body> for assistive technologies and browsers."
+      },
+      {
+        "text": "Why is the `alt` attribute important on `<img>` elements?",
+        "options": [
+          "It sets image width in pixels",
+          "It provides alternative text for screen readers and displays when the image fails to load",
+          "It compresses the image file size",
+          "It enables CSS hover animations"
+        ],
+        "correctIndex": 1,
+        "explanation": "The alt attribute ensures accessibility for screen-reader users and serves as fallback text if the image cannot load."
+      },
+      {
+        "text": "How do you properly associate a `<label>` with an `<input id=\"email\">` for accessibility and click focus?",
+        "options": [
+          "Use `<label name=\"email\">`",
+          "Use `<label for=\"email\">` matching the input's `id`",
+          "Place the label inside `<footer>`",
+          "Use `<input title=\"email\">` instead of a label"
+        ],
+        "correctIndex": 1,
+        "explanation": "Matching label's `for` attribute with the input's `id` binds them semantically and focuses the input when clicked."
+      },
+      {
+        "text": "Which `<button>` type should be used inside a `<form>` when clicking it should NOT submit the form?",
+        "options": ["type=\"submit\"", "type=\"button\"", "type=\"action\"", "type=\"none\""],
+        "correctIndex": 1,
+        "explanation": "A <button> inside a <form> defaults to type=\"submit\"; setting type=\"button\" prevents unintended form submission."
+      },
+      {
+        "text": "What does `<!DOCTYPE html>` at the top of an HTML file instruct the browser to do?",
+        "options": [
+          "Load JavaScript before CSS",
+          "Render the page in standards mode rather than quirks mode",
+          "Enable HTTPS automatically",
+          "Validate JSON payloads"
+        ],
+        "correctIndex": 1,
+        "explanation": "The HTML5 doctype triggers standards-compliant layout rendering across modern browsers."
+      }
+    ]
+  },
+  {
+    "skillName": "CSS",
+    "title": "Modern CSS Layout & Responsive Design Quiz",
+    "category": "Frontend",
+    "scoringRule": "1 point per question. Beginner <40%, Intermediate 40-74%, Advanced >=75%",
+    "questions": [
+      {
+        "text": "What does `box-sizing: border-box;` change in the CSS box model?",
+        "options": [
+          "Margins become negative",
+          "Declared width and height include content, padding, and border",
+          "Borders are hidden from layout",
+          "Elements become position: fixed"
+        ],
+        "correctIndex": 1,
+        "explanation": "With border-box, padding and border are included inside the specified width and height rather than added outside."
+      },
+      {
+        "text": "In Flexbox, which property aligns flex items along the cross axis (vertically in a default row)?",
+        "options": ["justify-content", "align-items", "flex-direction", "order"],
+        "correctIndex": 1,
+        "explanation": "justify-content aligns along the main axis, while align-items aligns items along the cross axis."
+      },
+      {
+        "text": "Which CSS Grid declaration creates three equal-width responsive columns?",
+        "options": [
+          "grid-template-columns: repeat(3, 1fr);",
+          "grid-columns: 3px;",
+          "display: flex-grid(3);",
+          "column-width: 300%;"
+        ],
+        "correctIndex": 0,
+        "explanation": "repeat(3, 1fr) divides available grid space evenly into three fractional tracks."
+      },
+      {
+        "text": "Which CSS selector has the highest specificity among the following?",
+        "options": ["div p", ".card-title", "#header-nav", "*"],
+        "correctIndex": 2,
+        "explanation": "ID selectors (#header-nav) have higher specificity than class selectors (.card-title), element selectors, and the universal selector."
+      },
+      {
+        "text": "How do CSS media queries like `@media (min-width: 768px)` help build responsive interfaces?",
+        "options": [
+          "They compile JavaScript modules",
+          "They apply styles conditionally based on viewport width or device characteristics",
+          "They store cookies in CSS",
+          "They disable mobile touch events"
+        ],
+        "correctIndex": 1,
+        "explanation": "Media queries allow layouts to adapt breakpoints cleanly across mobile, tablet, and desktop screen sizes."
+      }
+    ]
+  },
+  {
+    "skillName": "MongoDB",
+    "title": "MongoDB Document Modeling & Aggregation Quiz",
+    "category": "Database",
+    "scoringRule": "1 point per question. Beginner <40%, Intermediate 40-74%, Advanced >=75%",
+    "questions": [
+      {
+        "text": "In MongoDB, what format are documents stored in internally?",
+        "options": ["CSV", "BSON (Binary JSON)", "XML", "YAML"],
+        "correctIndex": 1,
+        "explanation": "MongoDB stores records as BSON, a binary-encoded serialization of JSON-like documents with rich types like ObjectId and Date."
+      },
+      {
+        "text": "Which aggregation pipeline stage filters documents before passing them to subsequent stages?",
+        "options": ["$group", "$match", "$project", "$sort"],
+        "correctIndex": 1,
+        "explanation": "$match filters documents matching specified conditions, similar to find()."
+      },
+      {
+        "text": "What field is automatically created as the unique primary key on every MongoDB document if not provided?",
+        "options": ["uuid", "pk", "_id", "docKey"],
+        "correctIndex": 2,
+        "explanation": "Every MongoDB document requires a unique _id field, which defaults to an auto-generated ObjectId."
+      },
+      {
+        "text": "In Mongoose, which option on `findOneAndUpdate` ensures the returned document reflects the updated state?",
+        "options": ["{ lean: true }", "{ new: true }", "{ strict: false }", "{ populate: true }"],
+        "correctIndex": 1,
+        "explanation": "By default findOneAndUpdate returns the original pre-update document; setting { new: true } (or returnDocument: 'after') returns the modified one."
+      },
+      {
+        "text": "Why is placing `$match` early in a MongoDB aggregation pipeline recommended?",
+        "options": [
+          "It allows the pipeline to take advantage of indexes and reduces the number of documents processed downstream",
+          "It deletes unmatched documents from disk",
+          "It converts collections into SQL tables",
+          "It disables sorting"
+        ],
+        "correctIndex": 0,
+        "explanation": "Early $match stages leverage collection indexes and shrink intermediate pipeline data volume."
+      }
+    ]
+  }
+]

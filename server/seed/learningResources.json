@@ -1,0 +1,82 @@
+[
+  {
+    "skillName": "Docker",
+    "level": "Beginner",
+    "title": "Docker & Container Fundamentals",
+    "type": "documentation",
+    "description": "Learn container virtualization, image construction, and multi-container composition.",
+    "url": "https://docs.docker.com/get-started/",
+    "practiceTask": "Author a multi-stage Dockerfile for an Express/Node.js application and run it with docker-compose.",
+    "isActive": true
+  },
+  {
+    "skillName": "Node.js",
+    "level": "Intermediate",
+    "title": "Node.js Backend Architecture Guide",
+    "type": "documentation",
+    "description": "Master non-blocking asynchronous I/O, streams, and cluster scaling in Node.js runtime.",
+    "url": "https://nodejs.org/docs/latest/api/",
+    "practiceTask": "Build an authenticated REST microservice with cluster worker failover and health monitoring.",
+    "isActive": true
+  },
+  {
+    "skillName": "React",
+    "level": "Intermediate",
+    "title": "Modern React Architecture & Hooks",
+    "type": "documentation",
+    "description": "Deep dive into state immutability, effect dependency lifecycles, and custom hooks design.",
+    "url": "https://react.dev/learn",
+    "practiceTask": "Develop a responsive compound component library with context state and keyboard accessibility.",
+    "isActive": true
+  },
+  {
+    "skillName": "MongoDB",
+    "level": "Intermediate",
+    "title": "MongoDB Query Optimization & Indexing",
+    "type": "documentation",
+    "description": "Study compound B-tree index structures, aggregation pipelines, and schema normalization.",
+    "url": "https://www.mongodb.com/docs/manual/",
+    "practiceTask": "Profile slow queries using explain(\"executionStats\") and build a 4-stage aggregation pipeline.",
+    "isActive": true
+  },
+  {
+    "skillName": "REST API",
+    "level": "Intermediate",
+    "title": "RESTful API Design Standards",
+    "type": "documentation",
+    "description": "Best practices for HTTP methods, RFC-7807 error responses, idempotency, and versioning.",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP",
+    "practiceTask": "Write an OpenAPI 3.0 YAML specification document and mock tests for an e-commerce order endpoint.",
+    "isActive": true
+  },
+  {
+    "skillName": "Git",
+    "level": "Beginner",
+    "title": "Pro Git — Branching & Merge Workflows",
+    "type": "documentation",
+    "description": "Learn interactive rebasing, merge conflict resolution, cherry-picking, and conventional commits.",
+    "url": "https://git-scm.com/book/en/v2",
+    "practiceTask": "Simulate a 3-way merge conflict on a feature branch, resolve it cleanly, and rebase onto main.",
+    "isActive": true
+  },
+  {
+    "skillName": "JavaScript",
+    "level": "Intermediate",
+    "title": "JavaScript In-Depth — Async & Memory",
+    "type": "tutorial",
+    "description": "Understand the JS event loop, microtask queues, closure memory leaks, and prototype chains.",
+    "url": "https://javascript.info/",
+    "practiceTask": "Implement a promise-based retry queue with exponential backoff and cancellation tokens.",
+    "isActive": true
+  },
+  {
+    "skillName": "SQL",
+    "level": "Intermediate",
+    "title": "Relational Database Design & SQL Profiling",
+    "type": "documentation",
+    "description": "Master ACID transactions, subqueries, CTEs, window functions, and foreign key constraints.",
+    "url": "https://www.postgresql.org/docs/current/tutorial.html",
+    "practiceTask": "Write a CTE recursive query to traverse hierarchical category trees with aggregated child counts.",
+    "isActive": true
+  }
+]
