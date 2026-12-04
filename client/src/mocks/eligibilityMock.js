@@ -7,7 +7,7 @@
 export const USE_ELIGIBILITY_MOCKS =
   import.meta.env.VITE_USE_ELIGIBILITY_MOCKS !== undefined
     ? import.meta.env.VITE_USE_ELIGIBILITY_MOCKS === 'true'
-    : true;
+    : false;
 
 export const ELIGIBILITY_GUIDE_NOTE = 'This is a guide, not an official decision.';
 
