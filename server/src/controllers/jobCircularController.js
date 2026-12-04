@@ -9,11 +9,16 @@ const StudentSkill = require('../models/StudentSkill');
 const Evidence = require('../models/Evidence');
 const EvidenceChunk = require('../models/EvidenceChunk');
 const StudentProfile = require('../models/StudentProfile');
-const { extractTextFromFile, extractSkillsFromText, runGapAnalysis } = require('../services/aiService');
+const {
+  extractTextFromFile,
+  extractSkillsFromText,
+  extractSkillsWithOptionalLlm,
+  runGapAnalysis
+} = require('../services/aiService');
 const { evaluateEligibility, ELIGIBILITY_GUIDE_NOTE } = require('../services/eligibilityService');
 const { extractProfileRequirements, VALID_DEGREE_LEVELS } = require('../services/requirementExtractor');
 const { normalizeMajor } = require('../utils/majorAliases');
-const { ensureSkillsCatalog } = require('../services/skillCatalogService');
+const { ensureSkillsCatalog, resolveOrCreateSkill } = require('../services/skillCatalogService');
 const { readDb, writeDb, generateId } = require('../services/store');
 
 const isMongoReady = () => mongoose.connection && mongoose.connection.readyState === 1 && process.env.DB_FALLBACK !== 'true';
@@ -94,7 +99,9 @@ exports.submitCircular = async (req, res, next) => {
         createdAt: new Date().toISOString()
       };
 
-      const detected = extractSkillsFromText(rawText, db.skills || []);
+      const detected = await extractSkillsWithOptionalLlm(rawText, db.skills || [], {
+        resolveSkillFn: resolveOrCreateSkill
+      });
       const profileRequirements = await extractProfileRequirements(rawText);
       circular.profileRequirements = profileRequirements;
 
@@ -107,6 +114,9 @@ exports.submitCircular = async (req, res, next) => {
         skillName: s.skillName,
         category: s.category || 'Technical',
         importance: 'required',
+        requiredLevel: s.requiredLevel || 'Intermediate',
+        source: s.source || 'rules',
+        sourceSentence: s.sourceSentence || '',
         confirmed: false, // Unconfirmed per FR-09
         createdAt: new Date().toISOString()
       }));
@@ -128,7 +138,9 @@ exports.submitCircular = async (req, res, next) => {
 
     // Mongoose persistence
     const catalog = await Skill.find({ isActive: true });
-    const detected = extractSkillsFromText(rawText, catalog);
+    const detected = await extractSkillsWithOptionalLlm(rawText, catalog, {
+      resolveSkillFn: resolveOrCreateSkill
+    });
     const profileRequirements = await extractProfileRequirements(rawText);
 
     const circular = await JobCircular.create({
@@ -145,6 +157,9 @@ exports.submitCircular = async (req, res, next) => {
       skillId: s.skillId,
       skillName: s.skillName,
       importance: 'required',
+      requiredLevel: s.requiredLevel || 'Intermediate',
+      source: s.source || 'rules',
+      sourceSentence: s.sourceSentence || '',
       confirmed: false // Explicitly unconfirmed until student reviews
     }));
 

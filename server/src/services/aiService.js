@@ -72,6 +72,8 @@ const extractTextFromFile = async (filePath, mimeType, extension) => {
 };
 
 const { chunkTextWords, searchStudentChunks } = require('./ragService');
+const llmClient = require('./llmClient');
+const { loadSeedSkills } = require('./skillCatalogService');
 
 const LEVEL_ORDER = {
   None: 0,
@@ -449,6 +451,9 @@ const runGapAnalysis = async ({
       ? Math.min(100, Math.round(((matchedCount * 1.0 + partialCount * 0.5) / totalRequired) * 100))
       : 0;
 
+  // Populate plain-English gap explanations (LLM-assisted when enabled, validated & <= 300 chars, template fallback)
+  await generateGapExplanations(gapItems, skillCatalog);
+
   const durationMs = Date.now() - startTime;
 
   return {
@@ -463,9 +468,264 @@ const runGapAnalysis = async ({
   };
 };
 
+function clampText(raw, maxLen = 300) {
+  const clean = String(raw || '').replace(/\s+/g, ' ').trim();
+  if (!clean) return '';
+  if (clean.length <= maxLen) return clean;
+  const slice = clean.slice(0, maxLen - 3);
+  const lastSpace = slice.lastIndexOf(' ');
+  const cut = lastSpace > Math.floor(maxLen * 0.6) ? slice.slice(0, lastSpace) : slice;
+  return `${cut.trim()}...`;
+}
+
+function normalizeRequiredLevel(raw) {
+  const lower = String(raw || '').trim().toLowerCase();
+  if (lower === 'beginner') return 'Beginner';
+  if (lower === 'advanced') return 'Advanced';
+  return 'Intermediate';
+}
+
+const GENERIC_NON_SKILLS = new Set([
+  'experience', 'years', 'degree', 'bachelor', 'master', 'phd', 'diploma', 'fresher',
+  'salary', 'benefits', 'location', 'remote', 'full time', 'part time', 'intern',
+  'candidate', 'responsibilities', 'requirements', 'qualification', 'role', 'team player'
+]);
+
+function looksLikeTechnicalSkill(name) {
+  if (typeof name !== 'string') return false;
+  const clean = name.trim();
+  if (clean.length < 2 || clean.length > 45) return false;
+  if (!/[a-zA-Z]/.test(clean)) return false;
+  if (GENERIC_NON_SKILLS.has(clean.toLowerCase())) return false;
+  return true;
+}
+
+/**
+ * Extracts job skills using deterministic rule matching first, then optional verified LLM assist.
+ * Rule-based detections always win on conflict; LLM additions require verbatim sourceSentence
+ * in circularText and either a catalog match or a clearly technical skill name.
+ */
+const extractSkillsWithOptionalLlm = async (text, skillsCatalog = [], { resolveSkillFn } = {}) => {
+  const ruleMatches = extractSkillsFromText(text, skillsCatalog).map((s) => ({
+    ...s,
+    requiredLevel: s.requiredLevel || 'Intermediate',
+    source: 'rules',
+    sourceSentence: ''
+  }));
+
+  if (!text || typeof text !== 'string' || !llmClient.isAvailable()) {
+    return ruleMatches;
+  }
+
+  const system =
+    'Extract concrete technical or professional skills from the job circular. For every skill, copy the exact verbatim sentence from the circular text into sourceSentence.';
+  const schemaHint = '{"skills":[{"name":string,"requiredLevel":"Beginner"|"Intermediate"|"Advanced","sourceSentence":string}]}';
+  const llmData = await llmClient.generateJson({
+    system,
+    prompt: text.slice(0, 4000),
+    schemaHint,
+    timeoutMs: 12000
+  });
+
+  if (!llmData || !Array.isArray(llmData.skills)) {
+    return ruleMatches;
+  }
+
+  const seenNames = new Set(ruleMatches.map((m) => String(m.skillName || '').toLowerCase()));
+  const seenIds = new Set(ruleMatches.map((m) => String(m.skillId || '')));
+  const combined = [...ruleMatches];
+
+  for (const cand of llmData.skills) {
+    const rawName = typeof cand?.name === 'string' ? cand.name.trim() : '';
+    const srcSentence = typeof cand?.sourceSentence === 'string' ? cand.sourceSentence.trim() : '';
+    if (!rawName || !srcSentence || srcSentence.length < 5) continue;
+
+    // Verbatim grounding check: sourceSentence must literally exist in circular text
+    if (!text.includes(srcSentence)) continue;
+
+    // Match against catalog by name or synonym
+    const lowerCand = rawName.toLowerCase();
+    const catalogHit = skillsCatalog.find(
+      (s) =>
+        String(s.name || '').toLowerCase() === lowerCand ||
+        (Array.isArray(s.synonyms) && s.synonyms.some((syn) => String(syn || '').toLowerCase() === lowerCand))
+    );
+
+    if (catalogHit) {
+      const catId = (catalogHit.id || catalogHit._id || '').toString();
+      const catNameLower = catalogHit.name.toLowerCase();
+      if (seenNames.has(catNameLower) || (catId && seenIds.has(catId))) {
+        // Rule-based always wins on conflict
+        continue;
+      }
+      seenNames.add(catNameLower);
+      if (catId) seenIds.add(catId);
+      combined.push({
+        skillId: catalogHit.id || catalogHit._id,
+        skillName: catalogHit.name,
+        category: catalogHit.category || 'Technical',
+        matchedTerm: rawName,
+        requiredLevel: normalizeRequiredLevel(cand.requiredLevel),
+        source: 'llm',
+        sourceSentence: srcSentence,
+        importance: 'required',
+        confirmed: false
+      });
+    } else if (looksLikeTechnicalSkill(rawName) && typeof resolveSkillFn === 'function') {
+      if (seenNames.has(lowerCand)) continue;
+      const resolved = await resolveSkillFn({ skillName: rawName, category: 'Technical' });
+      if (!resolved) continue;
+      const resId = (resolved.id || '').toString();
+      if (seenIds.has(resId) || seenNames.has(resolved.name.toLowerCase())) continue;
+      seenNames.add(resolved.name.toLowerCase());
+      seenIds.add(resId);
+      combined.push({
+        skillId: resolved.id,
+        skillName: resolved.name,
+        category: resolved.category || 'Technical',
+        matchedTerm: rawName,
+        requiredLevel: normalizeRequiredLevel(cand.requiredLevel),
+        source: 'llm',
+        sourceSentence: srcSentence,
+        importance: 'required',
+        confirmed: false
+      });
+    }
+  }
+
+  return combined;
+};
+
+function buildTemplateExplanation(item) {
+  const skill = item.skillName || 'This skill';
+  const level = item.studentLevel && item.studentLevel !== 'None' ? item.studentLevel : 'Beginner';
+  const title = item.bestEvidenceTitle ? `"${item.bestEvidenceTitle}"` : 'your uploaded evidence';
+
+  if (item.status === 'matched') {
+    return clampText(`Your evidence in ${title} supports ${skill} at ${level} level.`);
+  }
+  if (item.status === 'partial') {
+    return clampText(`Partial match for ${skill}: strengthen your recorded skill level or add deeper proof in ${title}.`);
+  }
+  if (item.status === 'missing_evidence') {
+    return clampText(`${skill} is listed at ${level} level on your profile, but lacks verified uploaded evidence yet.`);
+  }
+  return clampText(`${skill} is not yet recorded in your profile skills and has no supporting evidence.`);
+}
+
+function collectAllowedCatalogNames(inputText, directSkills, catalog) {
+  const allowed = new Set((directSkills || []).map((s) => String(s || '').toLowerCase()));
+  for (const cat of catalog) {
+    const cName = String(cat.name || '').toLowerCase();
+    const terms = [cat.name, ...(Array.isArray(cat.synonyms) ? cat.synonyms : [])];
+    if (allowed.has(cName) || (inputText && containsAnyTerm(inputText, terms))) {
+      allowed.add(cName);
+    }
+  }
+  return allowed;
+}
+
+function containsInventedSkill(outputText, allowedCatalogNames, catalog) {
+  if (!outputText) return false;
+  for (const cat of catalog) {
+    const cName = String(cat.name || '').toLowerCase();
+    if (allowedCatalogNames.has(cName)) continue;
+    const terms = [cat.name, ...(Array.isArray(cat.synonyms) ? cat.synonyms : [])];
+    if (containsAnyTerm(outputText, terms)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+async function generateGapExplanations(items = [], skillCatalog = []) {
+  if (!Array.isArray(items) || items.length === 0) return items;
+  const catalog = Array.isArray(skillCatalog) && skillCatalog.length > 0 ? skillCatalog : loadSeedSkills();
+
+  if (!llmClient.isAvailable()) {
+    for (const item of items) {
+      item.explanation = buildTemplateExplanation(item);
+    }
+    return items;
+  }
+
+  const structuredPayload = items.map((it) => ({
+    skillName: it.skillName,
+    status: it.status,
+    studentLevel: it.studentLevel,
+    evidenceTitle: it.bestEvidenceTitle || '',
+    evidenceSnippet: clampText(it.evidenceSnippet || '', 160)
+  }));
+
+  const system =
+    'Write one short plain-English sentence (under 250 chars) per skill explaining why it matched or needs work, using ONLY the provided fields. Do not mention any skill or tool not in the input.';
+  const schemaHint = '{"explanations":[{"skillName":string,"explanation":string}]}';
+  const prompt = JSON.stringify({ items: structuredPayload });
+
+  const llmResp = await llmClient.generateJson({ system, prompt, schemaHint, timeoutMs: 12000 });
+  const llmList = Array.isArray(llmResp?.explanations) ? llmResp.explanations : [];
+  const bySkill = new Map(
+    llmList
+      .filter((e) => e && typeof e.skillName === 'string' && typeof e.explanation === 'string')
+      .map((e) => [e.skillName.trim().toLowerCase(), e.explanation.trim()])
+  );
+
+  for (const item of items) {
+    const candidate = bySkill.get(String(item.skillName || '').toLowerCase());
+    if (!candidate) {
+      item.explanation = buildTemplateExplanation(item);
+      continue;
+    }
+    const inputContext = `${item.skillName} ${item.bestEvidenceTitle || ''} ${item.evidenceSnippet || ''}`;
+    const allowed = collectAllowedCatalogNames(inputContext, [item.skillName], catalog);
+    if (containsInventedSkill(candidate, allowed, catalog)) {
+      item.explanation = buildTemplateExplanation(item);
+      continue;
+    }
+    item.explanation = clampText(candidate, 300);
+  }
+
+  return items;
+}
+
+async function generateLearningPathIntro({ jobTitle = '', steps = [], skillCatalog = [] } = {}) {
+  const stepSkills = [...new Set((steps || []).map((s) => s.skillName).filter(Boolean))];
+  const previewSkills = stepSkills.slice(0, 3).join(', ') || 'key skills';
+  const templateIntro = clampText(
+    `Focus on these ${steps.length} milestone(s) for ${jobTitle || 'your target role'}—starting with ${previewSkills}—to build verifiable evidence and close your gaps.`
+  );
+
+  if (!steps || steps.length === 0 || !llmClient.isAvailable()) {
+    return templateIntro;
+  }
+
+  const catalog = Array.isArray(skillCatalog) && skillCatalog.length > 0 ? skillCatalog : loadSeedSkills();
+  const system =
+    'Write one short encouraging intro paragraph (under 280 characters) summarizing the student learning roadmap using ONLY the provided job title and step skills.';
+  const prompt = JSON.stringify({
+    jobTitle,
+    steps: steps.map((s) => ({ skillName: s.skillName, gapType: s.gapType, level: s.level }))
+  });
+
+  const llmIntro = await llmClient.generateText({ system, prompt, timeoutMs: 10000 });
+  if (!llmIntro) return templateIntro;
+
+  const allowed = collectAllowedCatalogNames(`${jobTitle} ${stepSkills.join(' ')}`, stepSkills, catalog);
+  if (containsInventedSkill(llmIntro, allowed, catalog)) {
+    return templateIntro;
+  }
+
+  return clampText(llmIntro, 300);
+}
+
 module.exports = {
   extractTextFromFile,
   chunkText,
   extractSkillsFromText,
-  runGapAnalysis
+  extractSkillsWithOptionalLlm,
+  runGapAnalysis,
+  buildTemplateExplanation,
+  generateGapExplanations,
+  generateLearningPathIntro,
+  clampText
 };
