@@ -16,6 +16,7 @@ const {
   runGapAnalysis
 } = require('../services/aiService');
 const { evaluateEligibility, ELIGIBILITY_GUIDE_NOTE } = require('../services/eligibilityService');
+const { computeReportComparison } = require('./reportController');
 const { extractProfileRequirements, VALID_DEGREE_LEVELS } = require('../services/requirementExtractor');
 const { normalizeMajor } = require('../utils/majorAliases');
 const { ensureSkillsCatalog, resolveOrCreateSkill } = require('../services/skillCatalogService');
@@ -626,6 +627,12 @@ exports.analyzeSkillGap = async (req, res, next) => {
         ? evaluateEligibility(studentProfile || {}, circular.profileRequirements)
         : [];
 
+      const circularIdStr = (circular.id || circular._id).toString();
+      const priorReports = (db.reports || []).filter(
+        (r) => r.studentProfileId === profileId && (r.circularId || '').toString() === circularIdStr
+      );
+      const previousReport = priorReports.length > 0 ? priorReports[priorReports.length - 1] : null;
+
       const reportId = generateId();
       const report = {
         id: reportId,
@@ -646,6 +653,7 @@ exports.analyzeSkillGap = async (req, res, next) => {
         disclaimer: `${ELIGIBILITY_GUIDE_NOTE} This report is an AI-generated tool based on your profile and uploaded evidence.`,
         createdAt: new Date().toISOString()
       };
+      report.previousReportComparison = computeReportComparison(report, previousReport);
 
       if (!db.reports) db.reports = [];
       db.reports.push(report);
@@ -707,6 +715,16 @@ exports.analyzeSkillGap = async (req, res, next) => {
       ? evaluateEligibility(studentProfile ? studentProfile.toObject({ virtuals: true }) : {}, circular.profileRequirements)
       : [];
 
+    const previousReport = await SkillGapReport.findOne({
+      studentProfileId: profileId,
+      circularId: circular._id
+    }).sort({ createdAt: -1 });
+
+    const previousReportComparison = computeReportComparison(
+      { matchScore: analysis.matchScore, items: analysis.items },
+      previousReport
+    );
+
     const report = await SkillGapReport.create({
       studentProfileId: profileId,
       circularId: circular._id,
@@ -720,7 +738,8 @@ exports.analyzeSkillGap = async (req, res, next) => {
       gapCount: analysis.gapCount,
       durationMs: analysis.durationMs || 0,
       items: analysis.items,
-      profileChecks
+      profileChecks,
+      previousReportComparison
     });
 
     circular.status = 'analyzed';
