@@ -1,4 +1,5 @@
 const { MAJOR_DEFINITIONS, canonicalMajor } = require('../utils/majorAliases');
+const llmClient = require('./llmClient');
 
 const VALID_DEGREE_LEVELS = ['Diploma', 'Bachelor', 'Master', 'PhD'];
 
@@ -426,68 +427,25 @@ const CANDIDATE_SENTENCE_REGEX =
   /\b(?:degree|major|discipline|field|graduate|graduates|fresher|freshers|bachelor|master|diploma|phd|ph\.d|b\.?\s*sc|bsc|m\.?\s*sc|msc|b\.?\s*tech|m\.?\s*tech|bba|mba|experience|years?|yrs?|months?|qualification|eligibility)\b/i;
 
 /**
- * Calls optional Gemini or Ollama endpoint ONLY with candidate sentences for fields still left empty by rules.
+ * Calls the shared free LLM client ONLY with candidate sentences for fields still left empty by rules.
  * Returns parsed JSON object or null on any failure.
  */
 async function callOptionalLlm(candidateSentences) {
   if (!candidateSentences || candidateSentences.length === 0) return null;
+  if (!llmClient.isAvailable()) return null;
 
-  const geminiKey = process.env.GEMINI_API_KEY;
-  const ollamaUrl = process.env.OLLAMA_URL || process.env.OLLAMA_BASE_URL;
-  if (!geminiKey && !ollamaUrl) return null;
-
+  const system =
+    'Extract job eligibility requirements from ONLY the supplied circular sentences. Never invent or paraphrase source sentences.';
+  const schemaHint =
+    '{"allowedMajors": string[], "minDegreeLevel": "Diploma"|"Bachelor"|"Master"|"PhD"|null, "minExperienceYears": number|null, "sourceText": {"major": string, "degree": string, "experience": string}}';
   const prompt = [
-    'Extract job eligibility requirements from ONLY the following circular sentences.',
-    'Return strict JSON with exact shape:',
-    '{"allowedMajors": string[], "minDegreeLevel": "Diploma"|"Bachelor"|"Master"|"PhD"|null, "minExperienceYears": number|null, "sourceText": {"major": string, "degree": string, "experience": string}}',
     'Rules: If "any discipline" or "or related field" is mentioned, set allowedMajors to []. Copy the exact verbatim sentence from the input into sourceText.',
     '',
     'Sentences:',
     ...candidateSentences.map((s) => `- ${s}`)
   ].join('\n');
 
-  try {
-    if (geminiKey) {
-      const model = process.env.GEMINI_MODEL || 'gemini-2.0-flash';
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(geminiKey)}`;
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { responseMimeType: 'application/json', temperature: 0 }
-        }),
-        signal: AbortSignal.timeout(8000)
-      });
-      if (!res.ok) return null;
-      const json = await res.json();
-      const raw = json?.candidates?.[0]?.content?.parts?.[0]?.text;
-      return raw ? JSON.parse(raw) : null;
-    }
-
-    if (ollamaUrl) {
-      const base = ollamaUrl.replace(/\/+$/, '');
-      const model = process.env.OLLAMA_MODEL || 'llama3.2';
-      const res = await fetch(`${base}/api/generate`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          model,
-          prompt,
-          format: 'json',
-          stream: false
-        }),
-        signal: AbortSignal.timeout(8000)
-      });
-      if (!res.ok) return null;
-      const json = await res.json();
-      return json?.response ? JSON.parse(json.response) : null;
-    }
-  } catch {
-    return null;
-  }
-
-  return null;
+  return llmClient.generateJson({ system, prompt, schemaHint, timeoutMs: 8000 });
 }
 
 /**
@@ -568,8 +526,7 @@ async function extractProfileRequirements(text, options = {}) {
     return ruleResult;
   }
 
-  const hasLlmEnv = Boolean(process.env.GEMINI_API_KEY || process.env.OLLAMA_URL || process.env.OLLAMA_BASE_URL);
-  const llmFn = typeof options.llmFn === 'function' ? options.llmFn : (hasLlmEnv ? callOptionalLlm : null);
+  const llmFn = typeof options.llmFn === 'function' ? options.llmFn : (llmClient.isAvailable() ? callOptionalLlm : null);
   if (!llmFn) {
     return ruleResult;
   }
