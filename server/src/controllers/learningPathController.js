@@ -1,61 +1,63 @@
 const mongoose = require('mongoose');
 const LearningPath = require('../models/LearningPath');
+const LearningResource = require('../models/LearningResource');
 const SkillGapReport = require('../models/SkillGapReport');
 const { readDb, writeDb, generateId } = require('../services/store');
 
-const isMongoReady = () => mongoose.connection && mongoose.connection.readyState === 1 && process.env.DB_FALLBACK !== 'true';
+const isMongoReady = () =>
+  mongoose.connection && mongoose.connection.readyState === 1 && process.env.DB_FALLBACK !== 'true';
 
-// High quality verified educational resources and practice tasks
-const RESOURCE_CATALOG = {
-  Docker: {
-    title: 'Docker & Container Fundamentals',
-    description: 'Learn container virtualization, image construction, and multi-container composition.',
-    url: 'https://docs.docker.com/get-started/',
-    practiceTask: 'Author a multi-stage Dockerfile for an Express/Node.js application and run it with docker-compose.'
-  },
-  'Node.js': {
-    title: 'Node.js Backend Architecture Guide',
-    description: 'Master non-blocking asynchronous I/O, streams, and cluster scaling in Node.js runtime.',
-    url: 'https://nodejs.org/docs/latest/api/',
-    practiceTask: 'Build an authenticated REST microservice with cluster worker failover and health monitoring.'
-  },
-  React: {
-    title: 'Modern React Architecture & Hooks',
-    description: 'Deep dive into state immutability, effect dependency lifecycles, and custom hooks design.',
-    url: 'https://react.dev/learn',
-    practiceTask: 'Develop a responsive compound component library with context state and keyboard accessibility.'
-  },
-  MongoDB: {
-    title: 'MongoDB Query Optimization & Indexing',
-    description: 'Study compound B-tree index structures, aggregation pipelines, and schema normalization.',
-    url: 'https://www.mongodb.com/docs/manual/',
-    practiceTask: 'Profile slow queries using explain("executionStats") and build a 4-stage aggregation pipeline.'
-  },
-  'REST API': {
-    title: 'RESTful API Design Standards',
-    description: 'Best practices for HTTP methods, RFC-7807 error responses, idempotency, and versioning.',
-    url: 'https://developer.mozilla.org/en-US/docs/Web/HTTP',
-    practiceTask: 'Write an OpenAPI 3.0 YAML specification document and mock tests for an e-commerce order endpoint.'
-  },
-  Git: {
-    title: 'Pro Git — Branching & Merge Workflows',
-    description: 'Learn interactive rebasing, merge conflict resolution, cherry-picking, and conventional commits.',
-    url: 'https://git-scm.com/book/en/v2',
-    practiceTask: 'Simulate a 3-way merge conflict on a feature branch, resolve it cleanly, and rebase onto main.'
-  },
-  JavaScript: {
-    title: 'JavaScript In-Depth — Async & Memory',
-    description: 'Understand the JS event loop, microtask queues, closure memory leaks, and prototype chains.',
-    url: 'https://javascript.info/',
-    practiceTask: 'Implement a promise-based retry queue with exponential backoff and cancellation tokens.'
-  },
-  SQL: {
-    title: 'Relational Database Design & SQL Profiling',
-    description: 'Master ACID transactions, subqueries, CTEs, window functions, and foreign key constraints.',
-    url: 'https://www.postgresql.org/docs/current/tutorial.html',
-    practiceTask: 'Write a CTE recursive query to traverse hierarchical category trees with aggregated child counts.'
+/**
+ * Selects the best matching active LearningResource for a skill and target level,
+ * or returns null when no curated resource exists (never invents URLs).
+ */
+function pickResourceForSkill(resources, skillName, targetLevel) {
+  const candidates = (resources || []).filter(
+    (r) => r && r.isActive !== false && String(r.skillName || '').toLowerCase() === String(skillName || '').toLowerCase()
+  );
+  if (candidates.length === 0) return null;
+
+  if (targetLevel) {
+    const exactLevel = candidates.find(
+      (r) => String(r.level || '').toLowerCase() === String(targetLevel).toLowerCase()
+    );
+    if (exactLevel) return exactLevel;
   }
-};
+  return candidates[0];
+}
+
+function buildStepFromItem(item, resources) {
+  const targetLevel = item.studentLevel === 'None' ? 'Beginner' : item.studentLevel || 'Beginner';
+  const matched = pickResourceForSkill(resources, item.skillName, targetLevel);
+
+  if (matched) {
+    return {
+      skillName: item.skillName,
+      title: matched.title,
+      description: matched.description || `Curated ${matched.level || targetLevel} learning resource for ${item.skillName}.`,
+      resourceType: matched.type || 'documentation',
+      url: matched.url || '',
+      level: matched.level || targetLevel,
+      practiceTask:
+        matched.practiceTask ||
+        `Complete a hands-on exercise using ${item.skillName} and upload your artifact as evidence.`,
+      status: 'todo',
+      gapType: item.status
+    };
+  }
+
+  return {
+    skillName: item.skillName,
+    title: `${item.skillName}: No curated resource yet`,
+    description: `No curated resource yet for ${item.skillName}. Complete the practice task below to build verifiable evidence.`,
+    resourceType: 'practice',
+    url: '',
+    level: targetLevel,
+    practiceTask: `Implement a focused mini-project or lab exercise demonstrating ${item.skillName} and upload your code or report as evidence.`,
+    status: 'todo',
+    gapType: item.status
+  };
+}
 
 exports.getOrGeneratePath = async (req, res, next) => {
   try {
@@ -64,10 +66,14 @@ exports.getOrGeneratePath = async (req, res, next) => {
 
     if (!isMongoReady()) {
       const db = readDb();
-      let pathObj = (db.learningPaths || []).find((p) => p.reportId === reportId && p.studentProfileId === profileId);
+      let pathObj = (db.learningPaths || []).find(
+        (p) => p.reportId === reportId && p.studentProfileId === profileId
+      );
 
       if (!pathObj) {
-        const report = (db.reports || []).find((r) => r.id === reportId || r._id === reportId);
+        const report = (db.reports || []).find(
+          (r) => (r.id === reportId || r._id === reportId) && r.studentProfileId === profileId
+        );
         if (!report) {
           return res.status(404).json({ success: false, error: { message: 'Report not found' } });
         }
@@ -78,32 +84,18 @@ exports.getOrGeneratePath = async (req, res, next) => {
           return (rank[a.status] || 5) - (rank[b.status] || 5);
         });
 
+        const resources = (db.learningResources || []).filter((r) => r.isActive !== false);
         const steps = sortedItems
           .filter((it) => it.status !== 'matched')
-          .map((it) => {
-            const fallbackInfo = RESOURCE_CATALOG[it.skillName] || {
-              title: `${it.skillName} Technical Mastery`,
-              description: `Structured curriculum and hands-on exercises for ${it.skillName}.`,
-              url: 'https://developer.mozilla.org',
-              practiceTask: `Implement a sample project demonstrating ${it.skillName} best practices.`
-            };
+          .map((it) => ({
+            id: generateId(),
+            ...buildStepFromItem(it, resources)
+          }));
 
-            return {
-              id: generateId(),
-              skillName: it.skillName,
-              title: fallbackInfo.title,
-              description: fallbackInfo.description,
-              url: fallbackInfo.url,
-              level: it.studentLevel === 'None' ? 'Beginner' : it.studentLevel,
-              practiceTask: fallbackInfo.practiceTask,
-              status: 'todo',
-              gapType: it.status
-            };
-          });
-
+        const pathId = generateId();
         pathObj = {
-          id: generateId(),
-          _id: generateId(),
+          id: pathId,
+          _id: pathId,
           studentProfileId: profileId,
           reportId,
           jobTitle: report.jobTitle,
@@ -124,7 +116,7 @@ exports.getOrGeneratePath = async (req, res, next) => {
     let learningPath = await LearningPath.findOne({ reportId, studentProfileId: profileId });
 
     if (!learningPath) {
-      const report = await SkillGapReport.findById(reportId);
+      const report = await SkillGapReport.findOne({ _id: reportId, studentProfileId: profileId });
       if (!report) {
         return res.status(404).json({ success: false, error: { message: 'Report not found' } });
       }
@@ -134,27 +126,10 @@ exports.getOrGeneratePath = async (req, res, next) => {
         return (rank[a.status] || 5) - (rank[b.status] || 5);
       });
 
+      const resources = await LearningResource.find({ isActive: true });
       const steps = sortedItems
         .filter((it) => it.status !== 'matched')
-        .map((it) => {
-          const fallbackInfo = RESOURCE_CATALOG[it.skillName] || {
-            title: `${it.skillName} Technical Mastery`,
-            description: `Structured curriculum and hands-on exercises for ${it.skillName}.`,
-            url: 'https://developer.mozilla.org',
-            practiceTask: `Implement a sample project demonstrating ${it.skillName} best practices.`
-          };
-
-          return {
-            skillName: it.skillName,
-            title: fallbackInfo.title,
-            description: fallbackInfo.description,
-            url: fallbackInfo.url,
-            level: it.studentLevel === 'None' ? 'Beginner' : it.studentLevel,
-            practiceTask: fallbackInfo.practiceTask,
-            status: 'todo',
-            gapType: it.status
-          };
-        });
+        .map((it) => buildStepFromItem(it, resources));
 
       learningPath = await LearningPath.create({
         studentProfileId: profileId,
@@ -184,7 +159,9 @@ exports.updateStepStatus = async (req, res, next) => {
 
     if (!isMongoReady()) {
       const db = readDb();
-      const p = (db.learningPaths || []).find((item) => (item.id === pathId || item._id === pathId) && item.studentProfileId === profileId);
+      const p = (db.learningPaths || []).find(
+        (item) => (item.id === pathId || item._id === pathId) && item.studentProfileId === profileId
+      );
       if (!p) {
         return res.status(404).json({ success: false, error: { message: 'Path not found' } });
       }
