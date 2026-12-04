@@ -16,8 +16,10 @@ import {
   Briefcase,
   Lightbulb,
   ArrowRight,
-  Info
+  Info,
+  RefreshCw
 } from 'lucide-react';
+import api from '../api/client';
 import { eligibilityApi } from '../api/eligibilityApi';
 import { ELIGIBILITY_GUIDE_NOTE } from '../mocks/eligibilityMock';
 
@@ -37,6 +39,7 @@ export default function GapReports() {
   const [flaggingItemId, setFlaggingItemId] = useState(null);
   const [flagReason, setFlagReason] = useState('');
   const [submittingFlag, setSubmittingFlag] = useState(false);
+  const [reanalyzing, setReanalyzing] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
 
   useEffect(() => {
@@ -102,6 +105,26 @@ export default function GapReports() {
       setStatusMessage('Flagging failed. Please try again.');
     } finally {
       setSubmittingFlag(false);
+    }
+  }
+
+  async function handleReanalyze() {
+    const circularId = selectedReport?.circularId;
+    if (!circularId) return;
+    setReanalyzing(true);
+    setStatusMessage('');
+    try {
+      const res = await api.post(`/job-circulars/${circularId}/analyze`);
+      if (res.success && res.data) {
+        const newRep = res.data;
+        setReports((prev) => [newRep, ...prev]);
+        setSelectedReport(newRep);
+        setStatusMessage('Re-analyzed using your latest skills, evidence, and profile data.');
+      }
+    } catch (err) {
+      setStatusMessage(err.message || 'Failed to re-analyze circular.');
+    } finally {
+      setReanalyzing(false);
     }
   }
 
@@ -260,7 +283,7 @@ export default function GapReports() {
                 <div className="text-xs text-slate-400 mt-1">
                   Analyzed against {selectedReport.totalRequired} verified technical requirements
                 </div>
-                <div className="mt-3">
+                <div className="mt-3 flex flex-wrap items-center gap-2.5">
                   <Link
                     to={`/learning-path?reportId=${selectedReport.id || selectedReport._id}`}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#182619] border border-[#2E4A28] text-[#A3E635] text-xs font-bold hover:bg-[#233824] transition-colors"
@@ -268,6 +291,17 @@ export default function GapReports() {
                     <span>View Recommended Learning Path</span>
                     <span>&rarr;</span>
                   </Link>
+                  {selectedReport.circularId && !eligibilityApi.isMockMode() && (
+                    <button
+                      type="button"
+                      disabled={reanalyzing}
+                      onClick={handleReanalyze}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0E1318] border border-[#1E293B] text-slate-200 text-xs font-semibold hover:border-[#A3E635] hover:text-[#A3E635] transition-colors disabled:opacity-50"
+                    >
+                      <RefreshCw className={`w-3.5 h-3.5 ${reanalyzing ? 'animate-spin' : ''}`} />
+                      <span>{reanalyzing ? 'Re-analyzing...' : 'Re-analyze with latest evidence'}</span>
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -321,6 +355,57 @@ export default function GapReports() {
               <span className="font-bold text-[#A3E635]">Guidance Notice:</span> {disclaimerText}
             </p>
           </div>
+
+          {/* Compare with previous report */}
+          {selectedReport.previousReportComparison && (
+            <div className="bg-[#121822] border border-[#1E293B] rounded-2xl p-4 sm:p-5 space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-xs font-bold text-white">
+                  <BarChart3 className="w-4 h-4 text-[#A3E635]" />
+                  <span>Compare with previous report</span>
+                </div>
+                <div className="flex items-center gap-2 text-xs font-mono">
+                  <span className="text-slate-400">
+                    Then: <strong className="text-white">{selectedReport.previousReportComparison.previousScore}%</strong>
+                  </span>
+                  <span className="text-slate-500">&rarr;</span>
+                  <span className="text-slate-400">
+                    Now: <strong className="text-[#A3E635]">{selectedReport.previousReportComparison.currentScore}%</strong>
+                  </span>
+                  <span
+                    className={`px-2 py-0.5 rounded font-bold text-[11px] ${
+                      selectedReport.previousReportComparison.scoreDelta > 0
+                        ? 'bg-[#182619] text-[#A3E635]'
+                        : selectedReport.previousReportComparison.scoreDelta < 0
+                        ? 'bg-rose-500/10 text-rose-300'
+                        : 'bg-slate-800 text-slate-300'
+                    }`}
+                  >
+                    {selectedReport.previousReportComparison.scoreDelta > 0
+                      ? `+${selectedReport.previousReportComparison.scoreDelta}%`
+                      : `${selectedReport.previousReportComparison.scoreDelta}%`}
+                  </span>
+                </div>
+              </div>
+              {selectedReport.previousReportComparison.changedSkills?.length > 0 ? (
+                <div className="flex flex-wrap gap-2">
+                  {selectedReport.previousReportComparison.changedSkills.map((ch, idx) => (
+                    <span
+                      key={idx}
+                      className="text-[11px] px-2.5 py-1 rounded-lg bg-[#0E1318] border border-[#1E293B] text-slate-200"
+                    >
+                      <strong className="text-white">{ch.skillName}:</strong> {ch.fromStatus} &rarr;{' '}
+                      <span className="text-[#A3E635] font-semibold">{ch.toStatus}</span>
+                    </span>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-[11px] text-slate-400">
+                  No individual skill statuses changed since the previous analysis of this circular.
+                </p>
+              )}
+            </div>
+          )}
 
           {/* Eligibility Checks Card (Rendered ABOVE skill results; omitted for legacy reports without profileChecks) */}
           {hasProfileChecks && (

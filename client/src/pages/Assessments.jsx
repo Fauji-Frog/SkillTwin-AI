@@ -13,6 +13,7 @@ import api from '../api/client';
 
 export default function Assessments() {
   const [assessments, setAssessments] = useState([]);
+  const [history, setHistory] = useState([]);
   const [selectedAssessment, setSelectedAssessment] = useState(null);
   const [activeQuiz, setActiveQuiz] = useState(null);
   const [userAnswers, setUserAnswers] = useState({});
@@ -28,9 +29,15 @@ export default function Assessments() {
   async function loadAssessments() {
     setLoading(true);
     try {
-      const res = await api.get('/assessments');
-      if (res.success && res.data) {
-        setAssessments(res.data);
+      const [assessRes, histRes] = await Promise.all([
+        api.get('/assessments'),
+        api.get('/assessments/history').catch(() => ({ success: false, data: [] }))
+      ]);
+      if (assessRes.success && assessRes.data) {
+        setAssessments(assessRes.data);
+      }
+      if (histRes.success && Array.isArray(histRes.data)) {
+        setHistory(histRes.data);
       }
     } catch (e) {
       setError('Failed to load assessments');
@@ -88,6 +95,7 @@ export default function Assessments() {
       });
       if (res.success && res.data) {
         setQuizResult(res.data);
+        setHistory((prev) => [res.data, ...prev]);
       }
     } catch (err) {
       setError(err.message || 'Submission failed');
@@ -115,42 +123,120 @@ export default function Assessments() {
         </div>
       )}
 
-      {/* Quiz Catalog Cards (when no quiz is active) */}
+      {/* Quiz Catalog Cards & Previous Attempts (when no quiz is active) */}
       {!activeQuiz && (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {assessments.map((item) => (
-            <div
-              key={item.id || item._id}
-              className="bg-[#121822] border border-[#1E293B] rounded-2xl p-5 hover:border-[#2D3F54] transition-all flex flex-col justify-between"
-            >
-              <div>
-                <div className="flex items-center justify-between mb-3">
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#182619] border border-[#2E4A28] text-[#A3E635]">
-                    {item.skillName}
-                  </span>
-                  <span className="text-[11px] text-slate-400 font-mono">
-                    {item.questionCount} Questions
-                  </span>
-                </div>
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {assessments.map((item) => {
+              const aId = item.id || item._id;
+              const skillAttempts = history.filter(
+                (h) =>
+                  (h.assessmentId && String(h.assessmentId) === String(aId)) ||
+                  String(h.skillName || '').toLowerCase() === String(item.skillName || '').toLowerCase()
+              );
+              const latestAttempt = skillAttempts[0];
 
-                <h3 className="text-sm font-bold text-white">{item.title}</h3>
-                <p className="text-xs text-slate-400 mt-1.5 leading-relaxed">
-                  Evaluates core conceptual and practical knowledge. Passing advances your profile proficiency rating.
-                </p>
-              </div>
-
-              <div className="pt-5 mt-4 border-t border-[#1E293B] flex items-center justify-between">
-                <span className="text-[10px] text-slate-500">1 pt / question</span>
-                <button
-                  onClick={() => startQuiz(item.id || item._id)}
-                  className="px-3.5 py-1.5 rounded-xl bg-[#A3E635] text-black font-bold text-xs hover:bg-[#BEF264] transition-all flex items-center gap-1.5 shadow-[0_0_12px_rgba(163,230,53,0.25)]"
+              return (
+                <div
+                  key={aId}
+                  className="bg-[#121822] border border-[#1E293B] rounded-2xl p-5 hover:border-[#2D3F54] transition-all flex flex-col justify-between"
                 >
-                  <span>Start Quiz</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
+                  <div>
+                    <div className="flex items-center justify-between mb-3">
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#182619] border border-[#2E4A28] text-[#A3E635]">
+                        {item.skillName}
+                      </span>
+                      <span className="text-[11px] text-slate-400 font-mono">
+                        {item.questionCount} Questions
+                      </span>
+                    </div>
+
+                    <h3 className="text-sm font-bold text-white">{item.title}</h3>
+                    <p className="text-xs text-slate-400 mt-1.5 leading-relaxed">
+                      Evaluates core conceptual and practical knowledge. Passing advances your profile proficiency rating.
+                    </p>
+                    {latestAttempt && (
+                      <div className="mt-3 p-2 rounded-lg bg-[#0E1318] border border-[#1E293B] text-[11px] text-slate-300">
+                        Last attempt: <strong className="text-white">{latestAttempt.percent}%</strong> ({latestAttempt.estimatedLevel})
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="pt-5 mt-4 border-t border-[#1E293B] flex items-center justify-between">
+                    <span className="text-[10px] text-slate-500">
+                      {skillAttempts.length > 0 ? `${skillAttempts.length} attempt(s)` : '1 pt / question'}
+                    </span>
+                    <button
+                      onClick={() => startQuiz(aId)}
+                      className="px-3.5 py-1.5 rounded-xl bg-[#A3E635] text-black font-bold text-xs hover:bg-[#BEF264] transition-all flex items-center gap-1.5 shadow-[0_0_12px_rgba(163,230,53,0.25)]"
+                    >
+                      {latestAttempt ? <RotateCcw className="w-3.5 h-3.5" /> : null}
+                      <span>{latestAttempt ? 'Retake' : 'Start Quiz'}</span>
+                      {!latestAttempt && <ArrowRight className="w-3.5 h-3.5" />}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Attempt History Table */}
+          <div className="bg-[#121822] border border-[#1E293B] rounded-2xl p-5 sm:p-6 space-y-4">
+            <h2 className="text-sm font-bold text-white">Previous Assessment Attempts ({history.length})</h2>
+            {history.length === 0 ? (
+              <p className="text-xs text-slate-400">
+                No previous attempts recorded yet. Complete any skill quiz above to track your progress over time.
+              </p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="text-[11px] uppercase text-slate-400 border-b border-[#1E293B]">
+                    <tr>
+                      <th className="py-2 pr-4">Skill</th>
+                      <th className="py-2 pr-4">Date</th>
+                      <th className="py-2 pr-4">Score</th>
+                      <th className="py-2 pr-4">Estimated Level</th>
+                      <th className="py-2 text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#1E293B]">
+                    {history.map((att, idx) => {
+                      const matchedQuiz = assessments.find(
+                        (a) =>
+                          String(a.id || a._id) === String(att.assessmentId) ||
+                          String(a.skillName || '').toLowerCase() === String(att.skillName || '').toLowerCase()
+                      );
+                      return (
+                        <tr key={att.id || att._id || idx}>
+                          <td className="py-2.5 pr-4 font-semibold text-white">{att.skillName}</td>
+                          <td className="py-2.5 pr-4 text-slate-400">
+                            {att.takenAt ? new Date(att.takenAt).toLocaleDateString() : '—'}
+                          </td>
+                          <td className="py-2.5 pr-4 font-mono text-slate-200">
+                            {att.score}/{att.maxScore} ({att.percent}%)
+                          </td>
+                          <td className="py-2.5 pr-4 text-[#A3E635] font-semibold">
+                            {att.estimatedLevel}
+                          </td>
+                          <td className="py-2.5 text-right">
+                            {matchedQuiz && (
+                              <button
+                                onClick={() => startQuiz(matchedQuiz.id || matchedQuiz._id)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#1E293B] bg-[#0E1318] text-slate-200 hover:border-[#A3E635] hover:text-[#A3E635]"
+                              >
+                                <RotateCcw className="w-3 h-3" />
+                                <span>Retake</span>
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
               </div>
-            </div>
-          ))}
+            )}
+          </div>
         </div>
       )}
 
