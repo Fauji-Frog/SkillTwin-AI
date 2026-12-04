@@ -2,6 +2,8 @@ const mongoose = require('mongoose');
 const LearningPath = require('../models/LearningPath');
 const LearningResource = require('../models/LearningResource');
 const SkillGapReport = require('../models/SkillGapReport');
+const { generateLearningPathIntro } = require('../services/aiService');
+const { ELIGIBILITY_GUIDE_NOTE } = require('../services/eligibilityService');
 const { readDb, writeDb, generateId } = require('../services/store');
 
 const isMongoReady = () =>
@@ -92,6 +94,12 @@ exports.getOrGeneratePath = async (req, res, next) => {
             ...buildStepFromItem(it, resources)
           }));
 
+        const intro = await generateLearningPathIntro({
+          jobTitle: report.jobTitle,
+          steps,
+          skillCatalog: db.skills || []
+        });
+
         const pathId = generateId();
         pathObj = {
           id: pathId,
@@ -99,6 +107,8 @@ exports.getOrGeneratePath = async (req, res, next) => {
           studentProfileId: profileId,
           reportId,
           jobTitle: report.jobTitle,
+          intro,
+          disclaimer: ELIGIBILITY_GUIDE_NOTE,
           steps,
           completedSteps: 0,
           totalSteps: steps.length,
@@ -131,10 +141,17 @@ exports.getOrGeneratePath = async (req, res, next) => {
         .filter((it) => it.status !== 'matched')
         .map((it) => buildStepFromItem(it, resources));
 
+      const intro = await generateLearningPathIntro({
+        jobTitle: report.jobTitle,
+        steps
+      });
+
       learningPath = await LearningPath.create({
         studentProfileId: profileId,
         reportId,
         jobTitle: report.jobTitle,
+        intro,
+        disclaimer: ELIGIBILITY_GUIDE_NOTE,
         steps,
         completedSteps: 0,
         totalSteps: steps.length

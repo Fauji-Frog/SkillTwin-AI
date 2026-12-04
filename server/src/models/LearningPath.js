@@ -18,6 +18,8 @@ const learningPathSchema = new mongoose.Schema(
     reportId: { type: mongoose.Schema.Types.ObjectId, ref: 'SkillGapReport', required: true },
     jobTitle: { type: String, required: true },
     targetRole: { type: String },
+    intro: { type: String, default: '' },
+    disclaimer: { type: String, default: 'This is a guide, not an official decision.' },
     steps: [pathStepSchema],
     completedSteps: { type: Number, default: 0 },
     totalSteps: { type: Number, default: 0 }

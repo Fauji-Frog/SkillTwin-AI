@@ -54,6 +54,10 @@ const gapItemSchema = new mongoose.Schema(
     reason: {
       type: String
     },
+    explanation: {
+      type: String,
+      default: ''
+    },
     isFlagged: {
       type: Boolean,
       default: false

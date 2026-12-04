@@ -579,10 +579,15 @@ export default function GapReports() {
                       </div>
                     </div>
 
-                    {/* AI Assessment Rationale */}
+                    {/* AI Assessment Rationale & Plain-English Summary */}
                     <div className="text-xs text-slate-300 mt-2.5 leading-relaxed">
                       {item.reason}
                     </div>
+                    {item.explanation && (
+                      <div className="mt-2 text-xs text-slate-200 bg-[#121822] border border-[#1E293B] px-3 py-2 rounded-lg leading-relaxed">
+                        {item.explanation}
+                      </div>
+                    )}
 
                     {/* Flag Reason Display if previously flagged */}
                     {item.isFlagged && item.flagReason && (
