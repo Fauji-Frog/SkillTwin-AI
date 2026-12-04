@@ -25,6 +25,26 @@ const jobCircularSchema = new mongoose.Schema(
       type: String,
       enum: ['pending', 'analyzed'],
       default: 'pending'
+    },
+    profileRequirements: {
+      allowedMajors: {
+        type: [String],
+        default: []
+      },
+      minDegreeLevel: {
+        type: String,
+        enum: ['Diploma', 'Bachelor', 'Master', 'PhD', null],
+        default: null
+      },
+      minExperienceYears: {
+        type: Number,
+        default: null
+      },
+      sourceText: {
+        major: { type: String, default: '' },
+        degree: { type: String, default: '' },
+        experience: { type: String, default: '' }
+      }
     }
   },
   {

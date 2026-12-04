@@ -8,7 +8,9 @@ const JobCircular = require('../models/JobCircular');
 const JobRequirement = require('../models/JobRequirement');
 const SkillGapReport = require('../models/SkillGapReport');
 const StudentSkill = require('../models/StudentSkill');
+const StudentProfile = require('../models/StudentProfile');
 const { extractTextFromFile, chunkText, runGapAnalysis } = require('../services/aiService');
+const { evaluateEligibility } = require('../services/eligibilityService');
 const { embedText, findBestChunks } = require('../services/ragService');
 const { resolveOrCreateSkill } = require('../services/skillCatalogService');
 const { readDb, writeDb, generateId } = require('../services/store');
@@ -29,6 +31,7 @@ async function recomputeReportsForStudent(profileId) {
       const studentSkills = (db.studentSkills || []).filter((ss) => ss.studentProfileId === profileId);
       const studentEvidences = (db.evidences || []).filter((e) => e.studentProfileId === profileId && e.status === 'processed');
       const studentChunks = (db.evidenceChunks || []).filter((c) => c.studentProfileId === profileId);
+      const studentProfile = (db.profiles || []).find((p) => (p.id || p._id) === profileId);
 
       for (const report of studentReports) {
         const reqs = (db.jobRequirements || []).filter(
@@ -42,6 +45,11 @@ async function recomputeReportsForStudent(profileId) {
           studentEvidences,
           evidenceChunks: studentChunks
         });
+
+        const circular = (db.jobCirculars || []).find((c) => (c.id || c._id) === report.circularId);
+        const profileChecks = circular?.profileRequirements
+          ? evaluateEligibility(studentProfile || {}, circular.profileRequirements)
+          : (report.profileChecks || []);
 
         // Preserve flagged state
         const updatedItems = analysis.items.map((newItem) => {
@@ -67,6 +75,7 @@ async function recomputeReportsForStudent(profileId) {
         report.missingCount = analysis.missingCount;
         report.gapCount = analysis.gapCount;
         report.items = updatedItems;
+        report.profileChecks = profileChecks;
         report.updatedAt = new Date().toISOString();
       }
 
@@ -81,6 +90,7 @@ async function recomputeReportsForStudent(profileId) {
     const studentSkills = await StudentSkill.find({ studentProfileId: profileId });
     const studentEvidences = await Evidence.find({ studentProfileId: profileId, status: 'processed' });
     const studentChunks = await EvidenceChunk.find({ studentProfileId: profileId });
+    const studentProfile = await StudentProfile.findById(profileId);
 
     for (const report of reports) {
       const reqs = await JobRequirement.find({ circularId: report.circularId, confirmed: true });
@@ -92,6 +102,11 @@ async function recomputeReportsForStudent(profileId) {
         studentEvidences,
         evidenceChunks: studentChunks
       });
+
+      const circular = await JobCircular.findById(report.circularId);
+      const profileChecks = circular?.profileRequirements
+        ? evaluateEligibility(studentProfile ? studentProfile.toObject({ virtuals: true }) : {}, circular.profileRequirements)
+        : (report.profileChecks || []);
 
       const updatedItems = analysis.items.map((newItem) => {
         const oldItem = report.items.find(
@@ -111,6 +126,7 @@ async function recomputeReportsForStudent(profileId) {
       report.missingCount = analysis.missingCount;
       report.gapCount = analysis.gapCount;
       report.items = updatedItems;
+      report.profileChecks = profileChecks;
       await report.save();
     }
   } catch (err) {
