@@ -42,6 +42,24 @@ const experienceEntrySchema = new mongoose.Schema(
   { _id: true }
 );
 
+const projectEntrySchema = new mongoose.Schema(
+  {
+    title: {
+      type: String,
+      required: true,
+      trim: true,
+      maxlength: 120
+    },
+    description: {
+      type: String,
+      trim: true,
+      maxlength: 800,
+      default: ''
+    }
+  },
+  { _id: true }
+);
+
 const studentProfileSchema = new mongoose.Schema(
   {
     userId: {
@@ -87,6 +105,16 @@ const studentProfileSchema = new mongoose.Schema(
       trim: true,
       maxlength: 160,
       default: ''
+    },
+    summary: {
+      type: String,
+      trim: true,
+      maxlength: 1500,
+      default: ''
+    },
+    projects: {
+      type: [projectEntrySchema],
+      default: []
     },
     experience: {
       type: [experienceEntrySchema],
