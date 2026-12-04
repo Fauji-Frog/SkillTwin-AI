@@ -163,6 +163,10 @@ const skillGapReportSchema = new mongoose.Schema(
       type: [profileCheckSchema],
       default: []
     },
+    previousReportComparison: {
+      type: mongoose.Schema.Types.Mixed,
+      default: null
+    },
     disclaimer: {
       type: String,
       default: 'This is a guide, not an official decision. This report is an AI-generated tool based on your profile and uploaded evidence.'

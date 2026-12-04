@@ -258,3 +258,43 @@ exports.submitAssessment = async (req, res, next) => {
     next(err);
   }
 };
+
+/**
+ * FR-20: Returns chronological assessment attempt history strictly for the logged-in student
+ */
+exports.getAssessmentHistory = async (req, res, next) => {
+  try {
+    const profileId = req.user.profileId;
+
+    if (!isMongoReady()) {
+      const db = readDb();
+      const history = (db.assessmentResults || [])
+        .filter((r) => r.studentProfileId === profileId)
+        .map((r) => ({
+          ...r,
+          id: (r.id || r._id || '').toString(),
+          takenAt: r.takenAt || r.createdAt || null
+        }))
+        .sort((a, b) => new Date(b.takenAt || 0) - new Date(a.takenAt || 0));
+
+      return res.status(200).json({ success: true, data: history });
+    }
+
+    const history = await AssessmentResult.find({ studentProfileId: profileId }).sort({
+      createdAt: -1
+    });
+
+    const formatted = history.map((r) => {
+      const plain = typeof r.toObject === 'function' ? r.toObject() : r;
+      return {
+        ...plain,
+        id: plain._id.toString(),
+        takenAt: plain.takenAt || plain.createdAt
+      };
+    });
+
+    res.status(200).json({ success: true, data: formatted });
+  } catch (err) {
+    next(err);
+  }
+};

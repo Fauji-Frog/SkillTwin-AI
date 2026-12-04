@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import {
   FileCheck,
   Upload,
@@ -13,7 +14,8 @@ import {
   Eye,
   X,
   Layers,
-  HelpCircle
+  HelpCircle,
+  ArrowRight
 } from 'lucide-react';
 import api from '../api/client';
 import SkillSelector from '../components/SkillSelector';
@@ -32,6 +34,7 @@ export default function Evidence() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [reanalyzePrompt, setReanalyzePrompt] = useState(false);
 
   // View Evidence Modal State
   const [viewingEvidence, setViewingEvidence] = useState(null);
@@ -102,6 +105,7 @@ export default function Evidence() {
       });
       if (res.success) {
         setSuccess(`Evidence "${res.data.title}" uploaded & processed! Extracted ${res.data.chunkCount || 0} text chunks.`);
+        setReanalyzePrompt(res.data.status === 'processed');
         setFile(null);
         setTitle('');
         setDescription('');
@@ -189,6 +193,21 @@ export default function Evidence() {
         <div className="p-3 rounded-xl bg-[#182619] border border-[#2E4A28] text-[#A3E635] text-xs flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 shrink-0" />
           <span>{success}</span>
+        </div>
+      )}
+
+      {reanalyzePrompt && (
+        <div className="p-3.5 rounded-xl bg-[#121822] border border-[#2E4A28] text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <span className="text-slate-200 font-medium">
+            New evidence added. Re-analyze your latest job report?
+          </span>
+          <Link
+            to="/reports"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#A3E635] text-black font-bold text-xs hover:bg-[#BEF264] transition-colors self-start sm:self-auto"
+          >
+            <span>Re-analyze Latest Report</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
         </div>
       )}
 
