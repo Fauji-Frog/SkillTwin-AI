@@ -255,16 +255,23 @@ export default function LearningPath() {
 
                     {/* Right Action: External Resource Link */}
                     <div className="flex items-center gap-2.5 shrink-0 self-end md:self-center">
-                      <a
-                        href={step.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#182619] border border-[#2E4A28] text-[#A3E635] text-xs font-semibold hover:bg-[#233824] transition-colors"
-                      >
-                        <BookOpen className="w-3.5 h-3.5" />
-                        <span>Documentation</span>
-                        <ExternalLink className="w-3 h-3" />
-                      </a>
+                      {step.url ? (
+                        <a
+                          href={step.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#182619] border border-[#2E4A28] text-[#A3E635] text-xs font-semibold hover:bg-[#233824] transition-colors"
+                        >
+                          <BookOpen className="w-3.5 h-3.5" />
+                          <span>Documentation</span>
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                      ) : (
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#141B24] border border-[#202B38] text-slate-400 text-xs font-medium">
+                          <Clock className="w-3.5 h-3.5" />
+                          <span>Practice Task Only</span>
+                        </span>
+                      )}
                     </div>
                   </div>
                 </div>
