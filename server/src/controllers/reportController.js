@@ -78,12 +78,22 @@ exports.flagReportItem = async (req, res, next) => {
       if (!report) {
         return res.status(404).json({ success: false, error: { message: 'Report not found' } });
       }
-      const item = (report.items || []).find((it) => it.id === itemId || it._id === itemId);
-      if (item) {
-        item.isFlagged = true;
-        item.flagReason = reason || 'Reviewed by student';
-        if (correctedStatus) item.status = correctedStatus;
-        writeDb(db);
+      if (String(itemId).startsWith('eligibility-')) {
+        const checkType = String(itemId).replace('eligibility-', '');
+        const check = (report.profileChecks || []).find((c) => c.type === checkType);
+        if (check) {
+          check.isFlagged = true;
+          check.flagReason = reason || 'Reviewed by student';
+          writeDb(db);
+        }
+      } else {
+        const item = (report.items || []).find((it) => it.id === itemId || it._id === itemId);
+        if (item) {
+          item.isFlagged = true;
+          item.flagReason = reason || 'Reviewed by student';
+          if (correctedStatus) item.status = correctedStatus;
+          writeDb(db);
+        }
       }
       return res.status(200).json({ success: true, data: formatReport(report) });
     }
@@ -93,12 +103,22 @@ exports.flagReportItem = async (req, res, next) => {
       return res.status(404).json({ success: false, error: { message: 'Report not found' } });
     }
 
-    const item = report.items.id(itemId);
-    if (item) {
-      item.isFlagged = true;
-      item.flagReason = reason || 'Reviewed by student';
-      if (correctedStatus) item.status = correctedStatus;
-      await report.save();
+    if (String(itemId).startsWith('eligibility-')) {
+      const checkType = String(itemId).replace('eligibility-', '');
+      const check = (report.profileChecks || []).find((c) => c.type === checkType);
+      if (check) {
+        check.isFlagged = true;
+        check.flagReason = reason || 'Reviewed by student';
+        await report.save();
+      }
+    } else {
+      const item = report.items.id(itemId);
+      if (item) {
+        item.isFlagged = true;
+        item.flagReason = reason || 'Reviewed by student';
+        if (correctedStatus) item.status = correctedStatus;
+        await report.save();
+      }
     }
 
     res.status(200).json({ success: true, data: formatReport(report) });

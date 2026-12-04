@@ -76,6 +76,14 @@ const profileCheckSchema = new mongoose.Schema(
     suggestion: {
       type: String,
       default: ''
+    },
+    isFlagged: {
+      type: Boolean,
+      default: false
+    },
+    flagReason: {
+      type: String,
+      default: ''
     }
   },
   { _id: false }
