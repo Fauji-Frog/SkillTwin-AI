@@ -1,6 +1,9 @@
 const mongoose = require('mongoose');
 const StudentProfile = require('../models/StudentProfile');
+const StudentSkill = require('../models/StudentSkill');
+const Evidence = require('../models/Evidence');
 const User = require('../models/User');
+const { buildResumePdfBuffer } = require('../services/resumeService');
 const { readDb, writeDb, generateId } = require('../services/store');
 const {
   VALID_DEGREE_LEVELS,
@@ -27,6 +30,18 @@ function formatExperienceEntry(entry) {
   };
 }
 
+function formatProjectEntry(entry) {
+  if (!entry) return null;
+  const plain = typeof entry.toObject === 'function' ? entry.toObject() : entry;
+  const id = (plain._id || plain.id || '').toString();
+  return {
+    id,
+    _id: id,
+    title: plain.title || '',
+    description: plain.description || ''
+  };
+}
+
 function formatProfile(profileDoc) {
   if (!profileDoc) {
     return {
@@ -38,6 +53,8 @@ function formatProfile(profileDoc) {
       major: '',
       degreeLevel: '',
       degreeProgram: '',
+      summary: '',
+      projects: [],
       experience: [],
       totalExperienceMonths: 0
     };
@@ -45,6 +62,7 @@ function formatProfile(profileDoc) {
 
   const plain = typeof profileDoc.toObject === 'function' ? profileDoc.toObject({ virtuals: true }) : profileDoc;
   const experience = Array.isArray(plain.experience) ? plain.experience.map(formatExperienceEntry) : [];
+  const projects = Array.isArray(plain.projects) ? plain.projects.map(formatProjectEntry).filter(Boolean) : [];
   const totalExperienceMonths = computeTotalExperienceMonths(experience);
   const id = (plain._id || plain.id || '').toString();
 
@@ -60,13 +78,15 @@ function formatProfile(profileDoc) {
     major: plain.major || '',
     degreeLevel: plain.degreeLevel || '',
     degreeProgram: plain.degreeProgram || '',
+    summary: plain.summary || '',
+    projects,
     experience,
     totalExperienceMonths
   };
 }
 
 function validateScalarProfileFields(body = {}) {
-  const { studentId, department, batch, section, careerInterests, major, degreeLevel, degreeProgram } = body;
+  const { studentId, department, batch, section, careerInterests, major, degreeLevel, degreeProgram, summary } = body;
 
   if (studentId !== undefined) {
     if (typeof studentId !== 'string') return 'studentId must be a string.';
@@ -97,6 +117,10 @@ function validateScalarProfileFields(body = {}) {
     if (typeof degreeProgram !== 'string') return 'degreeProgram must be a string.';
     if (degreeProgram.trim().length > 160) return 'degreeProgram cannot exceed 160 characters.';
   }
+  if (summary !== undefined) {
+    if (typeof summary !== 'string') return 'summary must be a string.';
+    if (summary.trim().length > 1500) return 'summary cannot exceed 1500 characters.';
+  }
   if (careerInterests !== undefined) {
     if (!Array.isArray(careerInterests)) return 'careerInterests must be an array of strings.';
     if (careerInterests.length > 20) return 'careerInterests cannot exceed 20 items.';
@@ -108,6 +132,37 @@ function validateScalarProfileFields(body = {}) {
   }
 
   return null;
+}
+
+function validateProjectsPayload(projects) {
+  if (!Array.isArray(projects)) {
+    return { error: 'projects must be an array.' };
+  }
+  if (projects.length > 30) {
+    return { error: 'projects cannot exceed 30 entries.' };
+  }
+  const clean = [];
+  for (const item of projects) {
+    if (!item || typeof item !== 'object') {
+      return { error: 'Each project must be an object with title and description.' };
+    }
+    if (typeof item.title !== 'string' || !item.title.trim()) {
+      return { error: 'Project title is required.' };
+    }
+    if (item.title.trim().length > 120) {
+      return { error: 'Project title cannot exceed 120 characters.' };
+    }
+    const desc = item.description !== undefined ? String(item.description || '').trim() : '';
+    if (desc.length > 800) {
+      return { error: 'Project description cannot exceed 800 characters.' };
+    }
+    clean.push({
+      _id: item._id || item.id,
+      title: item.title.trim(),
+      description: desc
+    });
+  }
+  return { value: clean };
 }
 
 function validationError(res, message) {
@@ -164,12 +219,23 @@ exports.updateProfile = async (req, res, next) => {
       major,
       degreeLevel,
       degreeProgram,
+      summary,
+      projects,
       experience
     } = req.body;
 
     const scalarError = validateScalarProfileFields(req.body);
     if (scalarError) {
       return validationError(res, scalarError);
+    }
+
+    let validatedProjects;
+    if (projects !== undefined) {
+      const pRes = validateProjectsPayload(projects);
+      if (pRes.error) {
+        return validationError(res, pRes.error);
+      }
+      validatedProjects = pRes.value;
     }
 
     let validatedExperience;
@@ -222,6 +288,13 @@ exports.updateProfile = async (req, res, next) => {
       if (major !== undefined) profile.major = major.trim();
       if (degreeLevel !== undefined) profile.degreeLevel = degreeLevel;
       if (degreeProgram !== undefined) profile.degreeProgram = degreeProgram.trim();
+      if (summary !== undefined) profile.summary = summary.trim();
+      if (validatedProjects !== undefined) {
+        profile.projects = validatedProjects.map((p) => {
+          const pid = p._id || generateId();
+          return { id: pid, _id: pid, title: p.title, description: p.description };
+        });
+      }
       if (validatedExperience !== undefined) {
         profile.experience = validatedExperience.map((e) => {
           const eid = e._id || e.id || generateId();
@@ -253,6 +326,14 @@ exports.updateProfile = async (req, res, next) => {
     if (major !== undefined) profile.major = major.trim();
     if (degreeLevel !== undefined) profile.degreeLevel = degreeLevel;
     if (degreeProgram !== undefined) profile.degreeProgram = degreeProgram.trim();
+    if (summary !== undefined) profile.summary = summary.trim();
+    if (validatedProjects !== undefined) {
+      profile.projects = validatedProjects.map((p) => ({
+        ...(p._id && mongoose.Types.ObjectId.isValid(p._id) ? { _id: p._id } : {}),
+        title: p.title,
+        description: p.description
+      }));
+    }
     if (validatedExperience !== undefined) {
       profile.experience = validatedExperience.map((e) => ({
         ...(e._id && mongoose.Types.ObjectId.isValid(e._id) ? { _id: e._id } : {}),
@@ -515,6 +596,77 @@ exports.deleteExperience = async (req, res, next) => {
       success: true,
       data: formatProfile(profile)
     });
+  } catch (err) {
+    next(err);
+  }
+};
+
+/**
+ * FR-21: Generates and downloads a multi-page PDF resume strictly from the logged-in student's profile,
+ * recorded skills, evidence backing, projects, and experience.
+ */
+exports.downloadResume = async (req, res, next) => {
+  try {
+    const userId = req.user.id;
+    const profileId = req.user.profileId;
+
+    let user = null;
+    let profile = null;
+    let studentSkills = [];
+    let processedEvidences = [];
+
+    if (!isMongoReady()) {
+      const db = readDb();
+      user = (db.users || []).find((u) => (u.id || u._id) === userId);
+      const rawProfile = (db.profiles || []).find(
+        (p) => p.userId === userId || (p.id || p._id) === profileId
+      );
+      profile = formatProfile(rawProfile);
+
+      const resolvedProfileId = rawProfile ? (rawProfile.id || rawProfile._id) : profileId;
+      studentSkills = (db.studentSkills || [])
+        .filter((ss) => ss.studentProfileId === resolvedProfileId)
+        .map((ss) => {
+          const skill = (db.skills || []).find((s) => (s.id || s._id) === ss.skillId);
+          return {
+            ...ss,
+            skillName: skill?.name || ss.skillName || 'Skill'
+          };
+        });
+
+      processedEvidences = (db.evidences || []).filter(
+        (ev) => ev.studentProfileId === resolvedProfileId && ev.status === 'processed'
+      );
+    } else {
+      user = await User.findById(userId).lean();
+      const rawProfile = await StudentProfile.findOne({ userId });
+      profile = formatProfile(rawProfile);
+
+      const resolvedProfileId = rawProfile ? rawProfile._id : profileId;
+      if (resolvedProfileId) {
+        studentSkills = await StudentSkill.find({ studentProfileId: resolvedProfileId })
+          .populate('skillId')
+          .lean();
+        processedEvidences = await Evidence.find({
+          studentProfileId: resolvedProfileId,
+          status: 'processed'
+        })
+          .populate('skillId')
+          .lean();
+      }
+    }
+
+    const pdfBuffer = await buildResumePdfBuffer({
+      user: user || { name: req.user.name, email: req.user.email },
+      profile,
+      studentSkills,
+      processedEvidences
+    });
+
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', 'attachment; filename="resume.pdf"');
+    res.setHeader('Content-Length', pdfBuffer.length);
+    return res.status(200).send(pdfBuffer);
   } catch (err) {
     next(err);
   }
