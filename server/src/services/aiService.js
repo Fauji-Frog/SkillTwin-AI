@@ -71,34 +71,13 @@ const extractTextFromFile = async (filePath, mimeType, extension) => {
   }
 };
 
+const { chunkTextWords } = require('./ragService');
+
 /**
- * Splits text into chunks (~500 characters with 50 characters overlap)
+ * Splits text into word-bounded chunks (250-350 words target, 50-word overlap, >= 20 words).
  */
-const chunkText = (text, chunkSize = 500, overlap = 50) => {
-  const chunks = [];
-  if (!text || typeof text !== 'string') return chunks;
-
-  const clean = text.replace(/\s+/g, ' ').trim();
-  if (!clean) return chunks;
-
-  let start = 0;
-  let index = 0;
-
-  while (start < clean.length) {
-    const end = Math.min(start + chunkSize, clean.length);
-    const chunkContent = clean.substring(start, end).trim();
-    if (chunkContent.length > 0) {
-      chunks.push({
-        index,
-        text: chunkContent
-      });
-      index++;
-    }
-    if (end >= clean.length) break;
-    start += (chunkSize - overlap);
-  }
-
-  return chunks;
+const chunkText = (text, targetWords = 300, overlapWords = 50, minWords = 20) => {
+  return chunkTextWords(text, { targetWords, overlapWords, minWords });
 };
 
 /**

@@ -22,6 +22,10 @@ const evidenceChunkSchema = new mongoose.Schema(
       type: String,
       required: true
     },
+    model: {
+      type: String,
+      default: ''
+    },
     embedding: {
       type: [Number],
       select: false,
