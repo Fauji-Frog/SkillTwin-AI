@@ -1,8 +1,27 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const pdf = require('pdf-parse');
+const pdfPkg = require('pdf-parse');
 const mammoth = require('mammoth');
+
+async function extractPdfTextFromBuffer(buffer) {
+  if (typeof pdfPkg === 'function') {
+    const data = await pdfPkg(buffer);
+    return data?.text || '';
+  }
+  if (pdfPkg && typeof pdfPkg.PDFParse === 'function') {
+    const parser = new pdfPkg.PDFParse({ data: buffer });
+    try {
+      const result = await parser.getText();
+      return result?.text || '';
+    } finally {
+      if (typeof parser.destroy === 'function') {
+        await parser.destroy().catch(() => {});
+      }
+    }
+  }
+  throw new Error('Unsupported pdf-parse module export');
+}
 
 /**
  * Extracts plain text from an uploaded evidence or circular file
@@ -34,8 +53,8 @@ const extractTextFromFile = async (filePath, mimeType, extension) => {
     if (ext === '.pdf' || mimeType === 'application/pdf') {
       try {
         const buffer = await fs.promises.readFile(filePath);
-        const pdfData = await pdf(buffer);
-        const text = (pdfData.text || '').replace(/\s+/g, ' ').trim();
+        const rawPdfText = await extractPdfTextFromBuffer(buffer);
+        const text = (rawPdfText || '').replace(/\s+/g, ' ').trim();
         if (text.length < 10) {
           return { status: 'failed', text, message: 'Could not extract readable text from PDF (empty or scanned image)' };
         }

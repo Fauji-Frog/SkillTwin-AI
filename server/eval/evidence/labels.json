@@ -1,0 +1,182 @@
+[
+  {
+    "filename": "ev_01_react_frontend.txt",
+    "skill": "React",
+    "expectedExtractStatus": "processed",
+    "retrievalQuery": "experience with React (reactjs, react.js, react hooks)"
+  },
+  {
+    "filename": "ev_02_node_express.txt",
+    "skill": "Node.js",
+    "expectedExtractStatus": "processed",
+    "retrievalQuery": "experience with Node.js (node, nodejs)"
+  },
+  {
+    "filename": "ev_03_mongodb_schema.md",
+    "skill": "MongoDB",
+    "expectedExtractStatus": "processed",
+    "retrievalQuery": "experience with MongoDB (mongo, nosql, mongoose)"
+  },
+  {
+    "filename": "ev_04_postgres_sql.sql",
+    "skill": "PostgreSQL",
+    "expectedExtractStatus": "processed",
+    "retrievalQuery": "experience with PostgreSQL (postgres, pgsql)"
+  },
+  {
+    "filename": "ev_05_docker_compose.txt",
+    "skill": "Docker",
+    "expectedExtractStatus": "processed",
+    "retrievalQuery": "experience with Docker (containerization, dockerfile, docker compose)"
+  },
+  {
+    "filename": "ev_06_kubernetes_helm.txt",
+    "skill": "Kubernetes",
+    "expectedExtractStatus": "processed",
+    "retrievalQuery": "experience with Kubernetes (k8s, helm)"
+  },
+  {
+    "filename": "ev_07_python_fastapi.py",
+    "skill": "FastAPI",
+    "expectedExtractStatus": "processed",
+    "retrievalQuery": "experience with FastAPI (fast api)"
+  },
+  {
+    "filename": "ev_08_pytorch_dl.txt",
+    "skill": "Deep Learning",
+    "expectedExtractStatus": "processed",
+    "retrievalQuery": "experience with Deep Learning (tensorflow, pytorch, neural networks)"
+  },
+  {
+    "filename": "ev_09_rag_embeddings.md",
+    "skill": "RAG",
+    "expectedExtractStatus": "processed",
+    "retrievalQuery": "experience with RAG (retrieval augmented generation, vector embeddings)"
+  },
+  {
+    "filename": "ev_10_typescript_nextjs.ts",
+    "skill": "TypeScript",
+    "expectedExtractStatus": "processed",
+    "retrievalQuery": "experience with TypeScript (ts)"
+  },
+  {
+    "filename": "ev_11_tailwind_css.txt",
+    "skill": "Tailwind CSS",
+    "expectedExtractStatus": "processed",
+    "retrievalQuery": "experience with Tailwind CSS (tailwind, tailwindcss)"
+  },
+  {
+    "filename": "ev_12_jest_unit_testing.js",
+    "skill": "Unit Testing",
+    "expectedExtractStatus": "processed",
+    "retrievalQuery": "experience with Unit Testing (jest, pytest, mocha, junit)"
+  },
+  {
+    "filename": "ev_13_playwright_e2e.txt",
+    "skill": "End-to-End Testing",
+    "expectedExtractStatus": "processed",
+    "retrievalQuery": "experience with End-to-End Testing (e2e testing, playwright, cypress)"
+  },
+  {
+    "filename": "ev_14_terraform_aws.txt",
+    "skill": "Terraform",
+    "expectedExtractStatus": "processed",
+    "retrievalQuery": "experience with Terraform (infrastructure as code, iac)"
+  },
+  {
+    "filename": "ev_15_github_actions_cicd.md",
+    "skill": "CI/CD",
+    "expectedExtractStatus": "processed",
+    "retrievalQuery": "experience with CI/CD (github actions, continuous integration, gitlab ci, jenkins)"
+  },
+  {
+    "filename": "ev_16_oauth_jwt_security.txt",
+    "skill": "JWT",
+    "expectedExtractStatus": "processed",
+    "retrievalQuery": "experience with JWT (json web tokens, bearer auth)"
+  },
+  {
+    "filename": "ev_17_flutter_mobile.txt",
+    "skill": "Flutter",
+    "expectedExtractStatus": "processed",
+    "retrievalQuery": "experience with Flutter (flutter framework)"
+  },
+  {
+    "filename": "ev_18_graphql_api.txt",
+    "skill": "GraphQL",
+    "expectedExtractStatus": "processed",
+    "retrievalQuery": "experience with GraphQL (apollo graphql)"
+  },
+  {
+    "filename": "ev_19_redis_cache.txt",
+    "skill": "Redis",
+    "expectedExtractStatus": "processed",
+    "retrievalQuery": "experience with Redis (redis cache, in-memory db)"
+  },
+  {
+    "filename": "ev_20_git_version_control.txt",
+    "skill": "Git",
+    "expectedExtractStatus": "processed",
+    "retrievalQuery": "experience with Git (version control, git cli)"
+  },
+  {
+    "filename": "ev_21_pandas_data.py",
+    "skill": "Pandas",
+    "expectedExtractStatus": "processed",
+    "retrievalQuery": "experience with Pandas (pandas dataframe)"
+  },
+  {
+    "filename": "ev_22_figma_design.txt",
+    "skill": "Figma",
+    "expectedExtractStatus": "processed",
+    "retrievalQuery": "experience with Figma (figma design)"
+  },
+  {
+    "filename": "ev_23_spring_boot_report.pdf",
+    "skill": "Spring Boot",
+    "expectedExtractStatus": "processed",
+    "retrievalQuery": "experience with Spring Boot (spring, springboot)"
+  },
+  {
+    "filename": "ev_24_devops_monitoring.pdf",
+    "skill": "Grafana",
+    "expectedExtractStatus": "processed",
+    "retrievalQuery": "experience with Grafana (observability dashboards)"
+  },
+  {
+    "filename": "ev_25_owasp_audit.docx",
+    "skill": "OWASP Top 10",
+    "expectedExtractStatus": "processed",
+    "retrievalQuery": "experience with OWASP Top 10 (owasp, web security)"
+  },
+  {
+    "filename": "ev_26_system_design_notes.docx",
+    "skill": "System Design",
+    "expectedExtractStatus": "processed",
+    "retrievalQuery": "experience with System Design (scalability, load balancing, high availability)"
+  },
+  {
+    "filename": "ev_27_too_short.txt",
+    "skill": null,
+    "expectedExtractStatus": "failed",
+    "retrievalQuery": null
+  },
+  {
+    "filename": "ev_28_empty_blank.txt",
+    "skill": null,
+    "expectedExtractStatus": "failed",
+    "retrievalQuery": null
+  },
+  {
+    "filename": "ev_29_corrupt_scan.pdf",
+    "skill": null,
+    "expectedExtractStatus": "failed",
+    "retrievalQuery": null
+  },
+  {
+    "filename": "ev_30_unsupported_image.png",
+    "skill": null,
+    "expectedExtractStatus": "unsupported",
+    "retrievalQuery": null
+  }
+]

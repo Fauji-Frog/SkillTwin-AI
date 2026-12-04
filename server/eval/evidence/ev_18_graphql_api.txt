@@ -1,0 +1,1 @@
+Designed typed GraphQL schemas, nested field resolvers, DataLoader batching helpers, and Apollo client queries to avoid over-fetching network payloads across complex course and enrollment dashboard relationships.

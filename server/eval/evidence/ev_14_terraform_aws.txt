@@ -1,0 +1,1 @@
+Provisioned cloud storage buckets, IAM least-privilege roles, VPC subnets, and EC2 security group rules reproducibly using modular Terraform infrastructure as code templates stored safely in version control.

@@ -1,0 +1,1 @@
+Implemented stateless JWT bearer token authentication with signed short-lived access tokens, HTTP-only SameSite cookies, account deactivation verification checks, and strict role-based middleware guards protecting private API routes.

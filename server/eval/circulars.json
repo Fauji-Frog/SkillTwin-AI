@@ -1,0 +1,212 @@
+[
+  {
+    "id": "tune-01",
+    "split": "tuning",
+    "title": "Junior Frontend Developer",
+    "rawText": "Looking for a Junior Frontend Developer with strong HTML, CSS, JavaScript, and React skills. Experience with Tailwind CSS and Git is required.",
+    "requiredSkills": ["HTML5", "CSS3", "JavaScript", "React", "Tailwind CSS", "Git"]
+  },
+  {
+    "id": "tune-02",
+    "split": "tuning",
+    "title": "Backend Node.js Engineer",
+    "rawText": "We need a Backend Engineer proficient in Node.js, Express, MongoDB, and REST API design. Docker and Unit Testing with Jest are essential.",
+    "requiredSkills": ["Node.js", "Express", "MongoDB", "REST API", "Docker", "Unit Testing"]
+  },
+  {
+    "id": "tune-03",
+    "split": "tuning",
+    "title": "Go Systems Engineer",
+    "rawText": "Must write concurrent microservices in Go and gRPC backed by PostgreSQL and Redis. Candidates must go beyond basic coding to handle scale.",
+    "requiredSkills": ["Go", "gRPC", "Microservices", "PostgreSQL", "Redis"]
+  },
+  {
+    "id": "tune-04",
+    "split": "tuning",
+    "title": "Java Spring Boot Developer",
+    "rawText": "Hiring a Core Java engineer experienced in Spring Boot microservices, MySQL, and Maven builds. Note: JavaScript is not needed for this role.",
+    "requiredSkills": ["Java", "Spring Boot", "Microservices", "MySQL", "JavaScript"]
+  },
+  {
+    "id": "tune-05",
+    "split": "tuning",
+    "title": "Python ML Intern",
+    "rawText": "Python developer with Pandas, NumPy, and scikit-learn for Machine Learning models. Familiarity with Data Visualization using Matplotlib is a plus.",
+    "requiredSkills": ["Python", "Pandas", "NumPy", "Machine Learning", "Data Visualization"]
+  },
+  {
+    "id": "tune-06",
+    "split": "tuning",
+    "title": "Mobile App Engineer",
+    "rawText": "Build cross-platform mobile applications using Flutter framework or React Native with Firebase authentication.",
+    "requiredSkills": ["Flutter", "React Native", "Firebase"]
+  },
+  {
+    "id": "tune-07",
+    "split": "tuning",
+    "title": "DevOps Associate",
+    "rawText": "Maintain Ubuntu Linux servers, Docker Compose stacks, k8s clusters, Terraform IaC, and GitHub Actions CI/CD pipelines.",
+    "requiredSkills": ["Linux", "Docker", "Kubernetes", "Terraform", "CI/CD"]
+  },
+  {
+    "id": "tune-08",
+    "split": "tuning",
+    "title": "QA Automation Analyst",
+    "rawText": "Responsible for quality assurance, Playwright E2E testing, Selenium WebDriver scripts, and Postman API testing.",
+    "requiredSkills": ["Software Testing", "End-to-End Testing", "Selenium", "Postman"]
+  },
+  {
+    "id": "tune-09",
+    "split": "tuning",
+    "title": "Product UI/UX Designer",
+    "rawText": "Design accessible web experiences using Figma wireframes and interactive prototypes following WCAG guidelines.",
+    "requiredSkills": ["Figma", "Wireframing", "Prototyping", "Web Accessibility"]
+  },
+  {
+    "id": "tune-10",
+    "split": "tuning",
+    "title": "RESTful Security Specialist",
+    "rawText": "Audit web APIs for OWASP Top 10 vulnerabilities, implement OAuth2 and JWT auth, and coordinate with teams for the rest of the audit.",
+    "requiredSkills": ["OWASP Top 10", "OAuth 2.0", "JWT"]
+  },
+  {
+    "id": "test-01",
+    "split": "test",
+    "title": "React Frontend Intern",
+    "rawText": "Seeking a frontend intern comfortable with JS, React hooks, HTML5, CSS3, and Redux Toolkit for state management.",
+    "requiredSkills": ["JavaScript", "React", "HTML5", "CSS3", "Redux"]
+  },
+  {
+    "id": "test-02",
+    "split": "test",
+    "title": "Next.js Full-Stack Developer",
+    "rawText": "Develop modern web apps with TypeScript, Next.js, Tailwind CSS, Prisma ORM, and PostgreSQL.",
+    "requiredSkills": ["TypeScript", "Next.js", "Tailwind CSS", "Prisma", "PostgreSQL"]
+  },
+  {
+    "id": "test-03",
+    "split": "test",
+    "title": "MERN Stack Engineer",
+    "rawText": "Build features end-to-end across MongoDB, Express, React, and Node.js with Git workflow collaboration.",
+    "requiredSkills": ["MongoDB", "Express", "React", "Node.js", "Git", "GitHub"]
+  },
+  {
+    "id": "test-04",
+    "split": "test",
+    "title": "Python FastAPI Backend",
+    "rawText": "Design high-speed RESTful API endpoints using FastAPI, Python3, PostgreSQL, Redis cache, and Docker.",
+    "requiredSkills": ["REST API", "FastAPI", "Python", "PostgreSQL", "Redis", "Docker"]
+  },
+  {
+    "id": "test-05",
+    "split": "test",
+    "title": "Django Web Engineer",
+    "rawText": "Maintain backend portals written in Django REST Framework with MySQL, Celery/RabbitMQ queues, and Nginx reverse proxy.",
+    "requiredSkills": ["Django", "MySQL", "RabbitMQ", "Nginx"]
+  },
+  {
+    "id": "test-06",
+    "split": "test",
+    "title": "Data Analytics Associate",
+    "rawText": "Analyze business datasets with SQL, Python, Pandas, Power BI DAX dashboards, and ETL data pipelines.",
+    "requiredSkills": ["SQL", "Python", "Pandas", "Power BI", "ETL"]
+  },
+  {
+    "id": "test-07",
+    "split": "test",
+    "title": "Applied AI Engineer",
+    "rawText": "Fine-tune PyTorch neural networks, build NLP text processing workflows, and deploy Retrieval Augmented Generation systems using LLMs.",
+    "requiredSkills": ["Deep Learning", "NLP", "RAG", "Generative AI"]
+  },
+  {
+    "id": "test-08",
+    "split": "test",
+    "title": "Computer Vision Researcher",
+    "rawText": "Develop real-time image recognition models with OpenCV, NumPy arrays, Python, and TensorFlow.",
+    "requiredSkills": ["Computer Vision", "NumPy", "Python", "Deep Learning"]
+  },
+  {
+    "id": "test-09",
+    "split": "test",
+    "title": "Cloud Infrastructure Engineer",
+    "rawText": "Automate AWS S3 and EC2 provisioning with Terraform, manage Kubernetes Helm charts, and build Grafana and Prometheus dashboards.",
+    "requiredSkills": ["AWS", "Terraform", "Kubernetes", "Grafana", "Prometheus"]
+  },
+  {
+    "id": "test-10",
+    "split": "test",
+    "title": "Azure & .NET Developer",
+    "rawText": "Build enterprise backends with C#, ASP.NET Core, Microsoft SQL Server, and Azure Cloud deployments.",
+    "requiredSkills": ["C#", "ASP.NET Core", "Microsoft SQL Server", "Microsoft Azure"]
+  },
+  {
+    "id": "test-11",
+    "split": "test",
+    "title": "Golang Distributed Systems Engineer",
+    "rawText": "Write scalable backend services in Golang, Apache Kafka streaming, Elasticsearch indexing, and Docker containers.",
+    "requiredSkills": ["Go", "Apache Kafka", "Elasticsearch", "Docker"]
+  },
+  {
+    "id": "test-12",
+    "split": "test",
+    "title": "Android Mobile Developer",
+    "rawText": "Create native Android apps using Kotlin, Jetpack Compose, SQLite local storage, and REST APIs.",
+    "requiredSkills": ["Kotlin", "Jetpack Compose", "SQLite", "REST API"]
+  },
+  {
+    "id": "test-13",
+    "split": "test",
+    "title": "iOS Software Engineer",
+    "rawText": "Build sleek iPhone apps using SwiftUI, Xcode workflows, GraphQL APIs, and Unit Testing.",
+    "requiredSkills": ["SwiftUI", "iOS Development", "GraphQL", "Unit Testing"]
+  },
+  {
+    "id": "test-14",
+    "split": "test",
+    "title": "Software Engineer in Test",
+    "rawText": "Write Cypress E2E testing suites, Supertest API integration tests, and k6 performance testing scenarios within Agile scrum sprints.",
+    "requiredSkills": ["End-to-End Testing", "Integration Testing", "Load Testing", "Agile"]
+  },
+  {
+    "id": "test-15",
+    "split": "test",
+    "title": "Application Security Engineer",
+    "rawText": "Lead pentesting assessments, OWASP security reviews, TLS network security audits, and JWT authentication hardening.",
+    "requiredSkills": ["Penetration Testing", "OWASP Top 10", "Network Security", "JWT"]
+  },
+  {
+    "id": "test-16",
+    "split": "test",
+    "title": "Associate Software Architect",
+    "rawText": "Strong grasp of Data Structures, Algorithms, OOP principles, Design Patterns, and System Design scalability.",
+    "requiredSkills": ["Data Structures", "Algorithms", "OOP", "Design Patterns", "System Design"]
+  },
+  {
+    "id": "test-17",
+    "split": "test",
+    "title": "Vue.js Frontend Specialist",
+    "rawText": "Craft responsive UI components with Vue3, Sass, Vite build tooling, Bootstrap 5, and WebSockets.",
+    "requiredSkills": ["Vue.js", "Sass", "Vite", "Bootstrap", "WebSockets"]
+  },
+  {
+    "id": "test-18",
+    "split": "test",
+    "title": "Laravel & PHP Engineer",
+    "rawText": "Maintain web platforms built with PHP8, Laravel, MySQL databases, and Git version control.",
+    "requiredSkills": ["PHP", "Laravel", "MySQL", "Git"]
+  },
+  {
+    "id": "test-19",
+    "split": "test",
+    "title": "Data Engineering Intern",
+    "rawText": "Process large logs with Apache Spark, Scala, SQLite, Linux bash shell scripting, and Technical Documentation using Swagger.",
+    "requiredSkills": ["Apache Spark", "Scala", "SQLite", "Shell Scripting", "Technical Documentation"]
+  },
+  {
+    "id": "test-20",
+    "split": "test",
+    "title": "Cross-Functional Technical Lead",
+    "rawText": "Drive engineering communication, team leadership, teamwork, problem solving, and Google Cloud Run serverless functions.",
+    "requiredSkills": ["Communication", "Leadership", "Teamwork", "Problem Solving", "Google Cloud", "Serverless"]
+  }
+]

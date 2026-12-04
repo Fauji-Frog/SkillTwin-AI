@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
-    "seed": "node scripts/seed.js"
+    "seed": "node scripts/seed.js",
+    "eval": "node scripts/evaluate.js"
   },
   "dependencies": {
     "@huggingface/transformers": "^4.3.2",

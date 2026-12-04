@@ -1,0 +1,1 @@
+Implemented a local retrieval augmented generation workflow splitting documents into overlapping word chunks, computing normalized vector embeddings, and ranking cosine similarity matches cleanly against domain queries without calling external paid vector databases.

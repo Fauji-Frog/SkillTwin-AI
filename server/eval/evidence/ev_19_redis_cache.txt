@@ -1,0 +1,1 @@
+Added an in-memory Redis cache layer with explicit TTL expiration policies, pub-sub event invalidation keys, and sliding window counters to reduce repeated database reads on high-traffic summary endpoints.

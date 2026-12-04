@@ -1,0 +1,1 @@
+Trained convolutional and transformer neural network architectures in PyTorch with mixed-precision GPU batch scheduling, cosine learning rate schedulers, early stopping regularization, and reproducible evaluation loss checkpoints.
