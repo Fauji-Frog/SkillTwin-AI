@@ -10,6 +10,7 @@ const JobCircular = require('../src/models/JobCircular');
 const JobRequirement = require('../src/models/JobRequirement');
 const SkillGapReport = require('../src/models/SkillGapReport');
 const { readDb, writeDb, generateId } = require('../src/services/store');
+const { loadSeedSkills } = require('../src/services/skillCatalogService');
 const {
   seedLearningResourcesJson,
   seedAssessmentsJson,
@@ -19,32 +20,14 @@ const {
   seedAdminUserMongo
 } = require('../src/services/contentSeedService');
 
-const DEFAULT_SKILLS = [
-  { name: 'JavaScript', category: 'Programming Language', synonyms: ['js', 'ecmascript', 'es6'] },
-  { name: 'TypeScript', category: 'Programming Language', synonyms: ['ts'] },
-  { name: 'Python', category: 'Programming Language', synonyms: ['py', 'python3'] },
-  { name: 'Java', category: 'Programming Language', synonyms: ['jvm'] },
-  { name: 'React', category: 'Frontend', synonyms: ['reactjs', 'react.js'] },
-  { name: 'Node.js', category: 'Backend', synonyms: ['node', 'nodejs'] },
-  { name: 'Express', category: 'Backend', synonyms: ['expressjs', 'express.js'] },
-  { name: 'REST API', category: 'Backend', synonyms: ['rest', 'restful', 'apis'] },
-  { name: 'MongoDB', category: 'Database', synonyms: ['mongo', 'nosql', 'mongoose'] },
-  { name: 'SQL', category: 'Database', synonyms: ['mysql', 'postgresql', 'postgres'] },
-  { name: 'Git', category: 'DevOps & Tools', synonyms: ['github', 'version control', 'gitlab'] },
-  { name: 'Docker', category: 'DevOps & Tools', synonyms: ['container', 'dockerfile'] },
-  { name: 'Tailwind CSS', category: 'Frontend', synonyms: ['tailwind', 'css framework'] },
-  { name: 'Data Structures', category: 'Computer Science', synonyms: ['dsa', 'algorithms'] },
-  { name: 'Teamwork', category: 'Soft Skill', synonyms: ['collaboration', 'communication'] },
-  { name: 'Problem Solving', category: 'Soft Skill', synonyms: ['analytical thinking'] }
-];
-
 async function seed({ skipMongo = false } = {}) {
   console.log('[Seed] Initializing seed data...');
   const db = readDb();
+  const seedSkills = loadSeedSkills();
 
-  // 1. Seed Skills Catalog (idempotent upsert by name)
+  // 1. Seed Skills Catalog (idempotent upsert by name from server/seed/skills.json)
   if (!Array.isArray(db.skills)) db.skills = [];
-  for (const s of DEFAULT_SKILLS) {
+  for (const s of seedSkills) {
     const existing = db.skills.find((item) => item.name === s.name);
     if (!existing) {
       const sid = generateId();
@@ -238,7 +221,7 @@ async function seed({ skipMongo = false } = {}) {
   if (!skipMongo && mongoUri) {
     try {
       await mongoose.connect(mongoUri, { serverSelectionTimeoutMS: 2000 });
-      for (const s of DEFAULT_SKILLS) {
+      for (const s of seedSkills) {
         await Skill.updateOne(
           { name: s.name },
           { $set: { name: s.name, category: s.category, synonyms: s.synonyms, isActive: true } },

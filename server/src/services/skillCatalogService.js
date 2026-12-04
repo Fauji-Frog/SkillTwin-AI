@@ -42,33 +42,40 @@ function loadSeedSkills() {
 }
 
 /**
- * Ensures the skill catalog has default skills populated if currently empty.
- * Never deletes or overwrites existing skills or user data.
+ * Ensures the skill catalog has all seed skills populated idempotently.
+ * Never deletes or overwrites existing custom skills or user data.
  */
 async function ensureSkillsCatalog() {
   const seedList = loadSeedSkills();
 
   if (!isMongoReady()) {
     const db = readDb();
-    if (!Array.isArray(db.skills) || db.skills.length === 0) {
-      db.skills = seedList.map((s) => {
+    if (!Array.isArray(db.skills)) db.skills = [];
+    const existingNames = new Set(db.skills.map((s) => String(s.name || '').trim().toLowerCase()));
+    let changed = false;
+
+    for (const s of seedList) {
+      const key = String(s.name || '').trim().toLowerCase();
+      if (!existingNames.has(key)) {
         const sid = generateId();
-        return {
+        db.skills.push({
           id: sid,
           _id: sid,
           name: s.name,
           category: s.category || 'Technical',
           synonyms: Array.isArray(s.synonyms) ? s.synonyms : [],
           isActive: true
-        };
-      });
-      writeDb(db);
+        });
+        existingNames.add(key);
+        changed = true;
+      }
     }
+    if (changed) writeDb(db);
     return;
   }
 
-  const count = await Skill.countDocuments();
-  if (count === 0) {
+  const existingCount = await Skill.countDocuments();
+  if (existingCount < seedList.length) {
     for (const s of seedList) {
       await Skill.updateOne(
         { name: s.name },
@@ -201,6 +208,7 @@ async function resolveOrCreateSkill({ skillId, skillName, category = 'Custom' })
 }
 
 module.exports = {
+  loadSeedSkills,
   ensureSkillsCatalog,
   resolveOrCreateSkill
 };
