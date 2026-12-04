@@ -21,6 +21,20 @@ const jobRequirementSchema = new mongoose.Schema(
       enum: ['required', 'preferred'],
       default: 'required'
     },
+    requiredLevel: {
+      type: String,
+      enum: ['Beginner', 'Intermediate', 'Advanced'],
+      default: 'Intermediate'
+    },
+    source: {
+      type: String,
+      enum: ['rules', 'llm', 'manual'],
+      default: 'rules'
+    },
+    sourceSentence: {
+      type: String,
+      default: ''
+    },
     confirmed: {
       type: Boolean,
       default: false
