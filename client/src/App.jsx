@@ -13,6 +13,8 @@ import GapReports from './pages/GapReports';
 import Profile from './pages/Profile';
 import LearningPath from './pages/LearningPath';
 import Assessments from './pages/Assessments';
+import Admin from './pages/Admin';
+import ProtectedRoute from './components/ProtectedRoute';
 
 function ProtectedLayout() {
   const { user, loading } = useAuth();
@@ -42,7 +44,10 @@ function ProtectedLayout() {
         <Navbar />
         <main className="flex-1 p-6 lg:p-8 overflow-y-auto">
           <Routes>
-            <Route path="/" element={<Dashboard />} />
+            <Route
+              path="/"
+              element={user.role === 'admin' ? <Navigate to="/admin" replace /> : <Dashboard />}
+            />
             <Route path="/skills" element={<MySkills />} />
             <Route path="/evidence" element={<Evidence />} />
             <Route path="/jobs" element={<JobCirculars />} />
@@ -50,7 +55,10 @@ function ProtectedLayout() {
             <Route path="/learning-path" element={<LearningPath />} />
             <Route path="/assessments" element={<Assessments />} />
             <Route path="/profile" element={<Profile />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
+            <Route element={<ProtectedRoute allowedRoles={['admin']} />}>
+              <Route path="/admin" element={<Admin />} />
+            </Route>
+            <Route path="*" element={<Navigate to={user.role === 'admin' ? '/admin' : '/'} replace />} />
           </Routes>
         </main>
       </div>
@@ -70,7 +78,7 @@ function PublicRoute({ children }) {
   }
 
   if (user) {
-    return <Navigate to="/" replace />;
+    return <Navigate to={user.role === 'admin' ? '/admin' : '/'} replace />;
   }
 
   return children;

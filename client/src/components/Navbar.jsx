@@ -19,6 +19,14 @@ export default function Navbar() {
         return 'JOB MATCHING';
       case '/reports':
         return 'GAP REPORTS';
+      case '/learning-path':
+        return 'LEARNING PATH';
+      case '/assessments':
+        return 'ASSESSMENTS';
+      case '/profile':
+        return 'STUDENT PROFILE';
+      case '/admin':
+        return 'ADMINISTRATION';
       default:
         return 'WORKSPACE';
     }
