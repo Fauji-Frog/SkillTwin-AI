@@ -11,7 +11,7 @@ const StudentSkill = require('../models/StudentSkill');
 const StudentProfile = require('../models/StudentProfile');
 const { extractTextFromFile, chunkText, runGapAnalysis } = require('../services/aiService');
 const { evaluateEligibility } = require('../services/eligibilityService');
-const { embedText, findBestChunks } = require('../services/ragService');
+const { embedTexts, searchStudentChunks, getEmbedModel } = require('../services/ragService');
 const { resolveOrCreateSkill } = require('../services/skillCatalogService');
 const { readDb, writeDb, generateId } = require('../services/store');
 
@@ -187,27 +187,21 @@ exports.uploadEvidence = async (req, res, next) => {
     const status = extractionResult.status;
     const statusMessage = extractionResult.message;
 
-    // Generate real text chunks from genuine extracted content
-    const rawChunks = status === 'processed' ? chunkText(extractedText, 500, 50) : [];
+    // Generate word-bounded text chunks (300 words, 50-word overlap, >= 20 words)
+    const rawChunks = status === 'processed' ? chunkText(extractedText) : [];
     const chunkCount = rawChunks.length;
 
-    // Compute semantic embeddings for RAG retrieval phase (safe fallback if embedding fails)
+    // Compute semantic embeddings once at upload time (safe null fallback if embedding model fails)
     let chunkEmbeddings = [];
+    let embedModelUsed = '';
     if (rawChunks.length > 0) {
-      try {
-        chunkEmbeddings = await Promise.all(
-          rawChunks.map(async (c) => {
-            try {
-              return await embedText(c.text);
-            } catch (err) {
-              console.warn(`[RAG] Failed to embed chunk ${c.index}:`, err.message);
-              return [];
-            }
-          })
-        );
-      } catch (err) {
-        console.error('[RAG] Error embedding chunks:', err.message);
+      const vecs = await embedTexts(rawChunks.map((c) => c.text));
+      if (vecs === null) {
         chunkEmbeddings = rawChunks.map(() => []);
+        embedModelUsed = '';
+      } else {
+        chunkEmbeddings = vecs;
+        embedModelUsed = getEmbedModel();
       }
     }
 
@@ -237,7 +231,7 @@ exports.uploadEvidence = async (req, res, next) => {
         createdAt: new Date().toISOString()
       };
 
-      // Store actual extracted chunks with embeddings
+      // Store actual extracted chunks with embeddings and model used
       const chunkItems = rawChunks.map((c, idx) => ({
         id: generateId(),
         _id: generateId(),
@@ -245,6 +239,7 @@ exports.uploadEvidence = async (req, res, next) => {
         studentProfileId: profileId,
         index: c.index,
         text: c.text,
+        model: embedModelUsed,
         embedding: chunkEmbeddings[idx] || [],
         createdAt: new Date().toISOString()
       }));
@@ -284,13 +279,14 @@ exports.uploadEvidence = async (req, res, next) => {
       processedAt: status === 'processed' ? new Date() : null
     });
 
-    // Store chunks in EvidenceChunk collection with embeddings
+    // Store chunks in EvidenceChunk collection with embeddings and model used
     if (rawChunks.length > 0) {
       const chunkDocs = rawChunks.map((c, idx) => ({
         evidenceId: evidence._id,
         studentProfileId: profileId,
         index: c.index,
         text: c.text,
+        model: embedModelUsed,
         embedding: chunkEmbeddings[idx] || []
       }));
       await EvidenceChunk.insertMany(chunkDocs);
@@ -501,7 +497,37 @@ exports.semanticSearch = async (req, res, next) => {
       });
     }
 
-    const data = await findBestChunks(req.user.profileId, q.trim(), 3);
+    const trimmedQuery = q.trim();
+    let data = await searchStudentChunks(req.user.profileId, trimmedQuery, 3);
+
+    // Keyword search fallback if embedding model is unavailable (searchStudentChunks returned null)
+    if (data === null) {
+      const terms = trimmedQuery.toLowerCase().split(/\s+/).filter(Boolean);
+      const profileIdStr = (req.user.profileId || '').toString();
+      let chunks = [];
+      if (!isMongoReady()) {
+        const db = readDb();
+        chunks = (db.evidenceChunks || []).filter(
+          (c) => c.studentProfileId && c.studentProfileId.toString() === profileIdStr
+        );
+      } else {
+        chunks = await EvidenceChunk.find({ studentProfileId: req.user.profileId }).lean();
+      }
+      data = chunks
+        .map((c) => {
+          const lower = (c.text || '').toLowerCase();
+          const hits = terms.reduce((acc, term) => acc + (lower.includes(term) ? 1 : 0), 0);
+          return {
+            text: c.text,
+            evidenceId: (c.evidenceId?._id || c.evidenceId || '').toString(),
+            score: terms.length > 0 ? Number((hits / terms.length).toFixed(4)) : 0
+          };
+        })
+        .filter((c) => c.score > 0)
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 3);
+    }
+
     return res.status(200).json({
       success: true,
       data
