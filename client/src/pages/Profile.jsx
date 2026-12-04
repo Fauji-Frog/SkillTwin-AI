@@ -14,8 +14,11 @@ import {
   Trash2,
   Calendar,
   Clock,
-  X
+  X,
+  FileDown,
+  FolderGit2
 } from 'lucide-react';
+import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { eligibilityApi } from '../api/eligibilityApi';
 import {
@@ -61,6 +64,11 @@ export default function Profile() {
   const [major, setMajor] = useState('');
   const [degreeLevel, setDegreeLevel] = useState('');
   const [degreeProgram, setDegreeProgram] = useState('');
+  const [summary, setSummary] = useState('');
+  const [projects, setProjects] = useState([]);
+  const [newProjectTitle, setNewProjectTitle] = useState('');
+  const [newProjectDescription, setNewProjectDescription] = useState('');
+  const [downloadingResume, setDownloadingResume] = useState(false);
 
   const [experience, setExperience] = useState([]);
   const [totalExperienceMonths, setTotalExperienceMonths] = useState(0);
@@ -91,6 +99,8 @@ export default function Profile() {
     setMajor(p.major || '');
     setDegreeLevel(p.degreeLevel || '');
     setDegreeProgram(p.degreeProgram || '');
+    setSummary(p.summary || '');
+    setProjects(Array.isArray(p.projects) ? p.projects : []);
     if (Array.isArray(p.careerInterests)) {
       setCareerInterests(p.careerInterests.join(', '));
     } else {
@@ -139,7 +149,9 @@ export default function Profile() {
         careerInterests: interestsArray,
         major,
         degreeLevel,
-        degreeProgram
+        degreeProgram,
+        summary,
+        projects
       });
       if (res.success) {
         applyProfileData(res.data);
@@ -150,6 +162,70 @@ export default function Profile() {
       setError(err.message || 'Failed to update profile');
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleAddProject() {
+    const cleanTitle = newProjectTitle.trim();
+    if (!cleanTitle) {
+      setError('Project title is required.');
+      return;
+    }
+    setError('');
+    const nextProjects = [
+      ...projects,
+      { title: cleanTitle, description: newProjectDescription.trim() }
+    ];
+    setSaving(true);
+    try {
+      const res = await eligibilityApi.updateProfile({ projects: nextProjects });
+      if (res.success) {
+        applyProfileData(res.data);
+        setNewProjectTitle('');
+        setNewProjectDescription('');
+        setSuccess('Project added to profile.');
+      }
+    } catch (err) {
+      setError(err.message || 'Failed to add project.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleDeleteProject(indexToRemove) {
+    setError('');
+    const nextProjects = projects.filter((_, idx) => idx !== indexToRemove);
+    setSaving(true);
+    try {
+      const res = await eligibilityApi.updateProfile({ projects: nextProjects });
+      if (res.success) {
+        applyProfileData(res.data);
+        setSuccess('Project removed from profile.');
+      }
+    } catch (err) {
+      setError(err.message || 'Failed to delete project.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleDownloadResume() {
+    setDownloadingResume(true);
+    setError('');
+    try {
+      const blob = await api.get('/resume', { responseType: 'blob' });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'resume.pdf';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      setError(err.message || 'Failed to generate and download resume PDF.');
+    } finally {
+      setDownloadingResume(false);
     }
   }
 
@@ -286,11 +362,22 @@ export default function Profile() {
             Manage your academic major, degree, enrollment, and verified work or project experience.
           </p>
         </div>
-        {eligibilityApi.isMockMode() && (
-          <span className="self-start sm:self-auto text-[10px] font-mono px-2.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-300">
-            Mock API Mode Active
-          </span>
-        )}
+        <div className="flex items-center gap-2.5 flex-wrap">
+          {eligibilityApi.isMockMode() && (
+            <span className="text-[10px] font-mono px-2.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-300">
+              Mock API Mode Active
+            </span>
+          )}
+          <button
+            type="button"
+            disabled={downloadingResume}
+            onClick={handleDownloadResume}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#182619] border border-[#2E4A28] text-[#A3E635] text-xs font-bold hover:bg-[#233824] transition-colors disabled:opacity-50"
+          >
+            <FileDown className="w-4 h-4" />
+            <span>{downloadingResume ? 'Generating PDF...' : 'Download resume'}</span>
+          </button>
+        </div>
       </div>
 
       {error && (
@@ -490,6 +577,20 @@ export default function Profile() {
               />
             </div>
 
+            {/* Professional Summary */}
+            <div>
+              <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                Professional Summary (Shown on Resume PDF)
+              </label>
+              <textarea
+                rows={3}
+                value={summary}
+                onChange={(e) => setSummary(e.target.value)}
+                placeholder="Write a brief overview of your background, strengths, and career goals..."
+                className="w-full bg-[#0A0E13] border border-[#1F2937] text-xs text-white p-3 rounded-xl focus:outline-none focus:border-[#A3E635] transition-colors"
+              />
+            </div>
+
             <div className="flex justify-end pt-3">
               <button
                 type="submit"
@@ -501,6 +602,88 @@ export default function Profile() {
               </button>
             </div>
           </form>
+        )}
+      </div>
+
+      {/* Projects Section (for Resume PDF) */}
+      <div className="bg-[#121822] border border-[#1E293B] rounded-2xl p-5 sm:p-8 space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#1E293B]">
+          <div>
+            <h2 className="text-base font-bold text-white flex items-center gap-2">
+              <FolderGit2 className="w-4 h-4 text-[#A3E635]" />
+              <span>Projects</span>
+            </h2>
+            <p className="text-xs text-slate-400 mt-1">
+              Highlight key software or research projects to include in your downloadable resume.
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 bg-[#0E1318] border border-[#1E293B] rounded-xl p-4">
+          <div>
+            <label className="block text-[11px] font-medium text-slate-300 mb-1">Project Title *</label>
+            <input
+              type="text"
+              value={newProjectTitle}
+              onChange={(e) => setNewProjectTitle(e.target.value)}
+              placeholder="e.g. SkillTwin Gap Analyzer"
+              className="w-full bg-[#0A0E13] border border-[#1F2937] text-xs text-white p-2.5 rounded-xl focus:outline-none focus:border-[#A3E635]"
+            />
+          </div>
+          <div className="md:col-span-2 flex flex-col sm:flex-row gap-2 sm:items-end">
+            <div className="flex-1">
+              <label className="block text-[11px] font-medium text-slate-300 mb-1">Description</label>
+              <input
+                type="text"
+                value={newProjectDescription}
+                onChange={(e) => setNewProjectDescription(e.target.value)}
+                placeholder="Tech stack, architecture, or measurable impact..."
+                className="w-full bg-[#0A0E13] border border-[#1F2937] text-xs text-white p-2.5 rounded-xl focus:outline-none focus:border-[#A3E635]"
+              />
+            </div>
+            <button
+              type="button"
+              disabled={saving}
+              onClick={handleAddProject}
+              className="px-4 py-2.5 rounded-xl bg-[#A3E635] text-black font-bold text-xs hover:bg-[#BEF264] inline-flex items-center justify-center gap-1.5 disabled:opacity-50 shrink-0"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add Project</span>
+            </button>
+          </div>
+        </div>
+
+        {projects.length === 0 ? (
+          <div className="bg-[#0E1318] border border-dashed border-[#1E293B] rounded-xl p-5 text-center">
+            <p className="text-xs text-slate-400">
+              No projects added yet. Add a project above to display it on your PDF resume.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {projects.map((proj, idx) => (
+              <div
+                key={proj.id || proj._id || idx}
+                className="bg-[#0E1318] border border-[#1E293B] rounded-xl p-4 flex items-start justify-between gap-3"
+              >
+                <div className="space-y-1 min-w-0">
+                  <div className="text-sm font-bold text-white">{proj.title}</div>
+                  {proj.description && (
+                    <p className="text-xs text-slate-400 leading-relaxed">{proj.description}</p>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => handleDeleteProject(idx)}
+                  className="px-3 py-1.5 rounded-lg bg-rose-500/10 border border-rose-500/20 text-xs text-rose-300 hover:bg-rose-500/20 inline-flex items-center gap-1 shrink-0 disabled:opacity-50"
+                >
+                  <Trash2 className="w-3 h-3" />
+                  <span>Delete</span>
+                </button>
+              </div>
+            ))}
+          </div>
         )}
       </div>
 
