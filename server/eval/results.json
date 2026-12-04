@@ -1,0 +1,99 @@
+{
+  "generatedAt": "2026-12-04T13:36:24.781Z",
+  "embedModel": "Xenova/all-MiniLM-L6-v2",
+  "ragEmbeddingAvailable": true,
+  "skillExtraction": {
+    "tuning": {
+      "count": 10,
+      "precision": 0.9388,
+      "recall": 1,
+      "f1": 0.9684
+    },
+    "finalTest": {
+      "count": 20,
+      "precision": 0.91,
+      "recall": 0.9785,
+      "f1": 0.943
+    }
+  },
+  "textExtraction": {
+    "supportedTotal": 26,
+    "supportedOk": 26,
+    "successRate": 1,
+    "negativeTotal": 4,
+    "negativeHandled": 4
+  },
+  "evidenceRetrieval": {
+    "queryCount": 26,
+    "ragTop3Hits": 26,
+    "ragTop3Accuracy": 1,
+    "keywordTop3Hits": 25,
+    "keywordBaselineTop3Accuracy": 0.9615
+  },
+  "gapAnalysis": {
+    "totalChecks": 7,
+    "correctChecks": 7,
+    "statusAccuracy": 1,
+    "matchedWithoutEvidenceCount": 0,
+    "avgDurationMs": 301.67
+  },
+  "targets": {
+    "skillExtractionF1": {
+      "target": ">= 0.80",
+      "actual": 0.943,
+      "passed": true
+    },
+    "textExtractionRate": {
+      "target": ">= 0.95",
+      "actual": 1,
+      "passed": true
+    },
+    "ragTop3Accuracy": {
+      "target": ">= 0.80",
+      "actual": 1,
+      "passed": true
+    },
+    "gapStatusAccuracy": {
+      "target": ">= 0.80",
+      "actual": 1,
+      "passed": true
+    },
+    "matchedWithoutEvidenceCount": {
+      "target": "=== 0",
+      "actual": 0,
+      "passed": true
+    }
+  },
+  "worstFailures": [
+    {
+      "area": "skill_extraction",
+      "id": "test-03 (MERN Stack Engineer)",
+      "score": 0.7692,
+      "detail": "FP=[JavaScript, Teamwork] FN=[GitHub]"
+    },
+    {
+      "area": "skill_extraction",
+      "id": "test-02 (Next.js Full-Stack Developer)",
+      "score": 0.8333,
+      "detail": "FP=[JavaScript, CSS3] FN=[]"
+    },
+    {
+      "area": "skill_extraction",
+      "id": "test-07 (Applied AI Engineer)",
+      "score": 0.8571,
+      "detail": "FP=[] FN=[Generative AI]"
+    },
+    {
+      "area": "skill_extraction",
+      "id": "test-05 (Django Web Engineer)",
+      "score": 0.8889,
+      "detail": "FP=[REST API] FN=[]"
+    },
+    {
+      "area": "skill_extraction",
+      "id": "test-08 (Computer Vision Researcher)",
+      "score": 0.8889,
+      "detail": "FP=[Data Structures] FN=[]"
+    }
+  ]
+}
