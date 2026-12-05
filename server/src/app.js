@@ -4,6 +4,7 @@ const helmet = require('helmet');
 const cookieParser = require('cookie-parser');
 const morgan = require('morgan');
 const mongoSanitize = require('express-mongo-sanitize');
+const mongoose = require('mongoose');
 const path = require('path');
 const env = require('./config/env');
 const errorHandler = require('./middleware/errorHandler');
@@ -50,9 +51,22 @@ if (env.NODE_ENV !== 'test') {
 
 // Health check endpoint
 app.get('/api/health', (req, res) => {
+  const readyState = mongoose.connection.readyState;
+  const states = {
+    0: 'disconnected',
+    1: 'connected',
+    2: 'connecting',
+    3: 'disconnecting'
+  };
+
   res.status(200).json({
     status: 'ok',
     message: 'SkillTwin AI API Server is operational',
+    database: {
+      status: states[readyState] || 'unknown',
+      readyState,
+      fallback: process.env.DB_FALLBACK === 'true'
+    },
     timestamp: new Date().toISOString()
   });
 });

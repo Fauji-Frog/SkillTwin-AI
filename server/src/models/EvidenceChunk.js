@@ -37,4 +37,4 @@ const evidenceChunkSchema = new mongoose.Schema(
   }
 );
 
-module.exports = mongoose.model('EvidenceChunk', evidenceChunkSchema);
+module.exports = mongoose.models.EvidenceChunk || mongoose.model('EvidenceChunk', evidenceChunkSchema);

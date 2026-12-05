@@ -217,10 +217,15 @@ async function seed({ skipMongo = false } = {}) {
   console.log('[Seed] JSON database updated (skills, learning resources, assessments, admin check, demo user).');
 
   // Upsert catalog, learning resources, and assessments to MongoDB if configured
-  const mongoUri = process.env.MONGODB_URI || env.MONGODB_URI;
-  if (!skipMongo && mongoUri) {
+  const mongoUri = (process.env.MONGODB_URI || env.MONGODB_URI || '').trim();
+  const isValidUri =
+    mongoUri &&
+    mongoUri !== 'your_mongodb_connection_string' &&
+    (mongoUri.startsWith('mongodb://') || mongoUri.startsWith('mongodb+srv://'));
+
+  if (!skipMongo && isValidUri) {
     try {
-      await mongoose.connect(mongoUri, { serverSelectionTimeoutMS: 2000 });
+      await mongoose.connect(mongoUri, { serverSelectionTimeoutMS: 5000 });
       for (const s of seedSkills) {
         await Skill.updateOne(
           { name: s.name },
@@ -236,6 +241,8 @@ async function seed({ skipMongo = false } = {}) {
     } catch (mErr) {
       console.log(`[Seed] MongoDB sync skipped (${mErr.message}).`);
     }
+  } else {
+    console.log('[Seed] MongoDB sync skipped (no valid MONGODB_URI configured).');
   }
 }
 

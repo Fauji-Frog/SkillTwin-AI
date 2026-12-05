@@ -48,4 +48,4 @@ const gapItemSchema = new mongoose.Schema(
   }
 );
 
-module.exports = mongoose.model('GapItem', gapItemSchema);
+module.exports = mongoose.models.GapItem || mongoose.model('GapItem', gapItemSchema);
