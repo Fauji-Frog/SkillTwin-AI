@@ -89,6 +89,8 @@ cp client/.env.example client/.env
 Key variables in `server/.env`:
 - `PORT=5000`, `CLIENT_ORIGIN=http://localhost:5173`
 - `MONGODB_URI`, `ALLOW_JSON_FALLBACK=true`
+  - Local MongoDB: `MONGODB_URI=mongodb://127.0.0.1:27017/skilltwin`
+  - MongoDB Atlas: `MONGODB_URI=mongodb+srv://<username>:<password>@<cluster>.mongodb.net/skilltwin?retryWrites=true&w=majority`
 - `JWT_SECRET` (at least 16 characters), `JWT_EXPIRES_IN=1d`
 - `UPLOAD_DIR=./uploads`, `MAX_UPLOAD_MB=10`
 - `ADMIN_EMAIL`, `ADMIN_PASSWORD` *(optional; if omitted, `seed.js` logs a warning and skips admin creation)*
