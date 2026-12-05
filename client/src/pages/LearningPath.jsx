@@ -12,7 +12,9 @@ import {
   GraduationCap,
   Layers,
   Clock,
-  ListFilter
+  ListFilter,
+  Search,
+  X
 } from 'lucide-react';
 import api from '../api/client';
 
@@ -26,6 +28,7 @@ export default function LearningPath() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
     loadReports();
@@ -116,11 +119,27 @@ export default function LearningPath() {
       ? Math.round((completedCount / totalCount) * 100)
       : 0;
 
+  // Apply status filter and search together
   const filteredSteps = (learningPath?.steps || []).filter((step) => {
-    if (statusFilter === 'todo') return !step.status || step.status === 'todo';
-    if (statusFilter === 'in_progress') return step.status === 'in_progress';
-    if (statusFilter === 'done') return step.status === 'done';
-    return true;
+    let matchesStatus = true;
+
+    if (statusFilter === 'todo') {
+      matchesStatus = !step.status || step.status === 'todo';
+    } else if (statusFilter === 'in_progress') {
+      matchesStatus = step.status === 'in_progress';
+    } else if (statusFilter === 'done') {
+      matchesStatus = step.status === 'done';
+    }
+
+    const query = searchQuery.trim().toLowerCase();
+
+    const matchesSearch =
+      !query ||
+      (step.title || '').toLowerCase().includes(query) ||
+      (step.skillName || '').toLowerCase().includes(query) ||
+      (step.description || '').toLowerCase().includes(query);
+
+    return matchesStatus && matchesSearch;
   });
 
   const filters = [
@@ -168,6 +187,7 @@ export default function LearningPath() {
               onChange={(e) => {
                 setSelectedReportId(e.target.value);
                 setStatusFilter('all');
+                setSearchQuery('');
               }}
               className="bg-[#121822] border border-[#1E293B] text-xs text-white p-2 rounded-xl focus:outline-none focus:border-[#A3E635]"
             >
@@ -252,6 +272,44 @@ export default function LearningPath() {
             </div>
           </div>
 
+          {/* Search Learning Steps */}
+          <div className="bg-[#121822] border border-[#1E293B] rounded-2xl p-4">
+            <div className="flex items-center gap-2 mb-3">
+              <Search className="w-4 h-4 text-[#A3E635]" />
+              <h3 className="text-xs font-bold text-white">
+                Search Learning Steps
+              </h3>
+            </div>
+
+            <div className="relative">
+              <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search by skill name, title or description..."
+                className="w-full bg-[#0A0E13] border border-[#1E293B] rounded-xl py-3 pl-10 pr-10 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-[#A3E635] transition-colors"
+              />
+
+              {searchQuery && (
+                <button
+                  onClick={() => setSearchQuery('')}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                  title="Clear search"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+
+            {searchQuery.trim() && (
+              <p className="text-[10px] text-slate-400 mt-2">
+                Found {filteredSteps.length} matching learning step(s)
+              </p>
+            )}
+          </div>
+
           {/* Status Filters */}
           <div className="bg-[#121822] border border-[#1E293B] rounded-2xl p-4">
             <div className="flex items-center gap-2 mb-3">
@@ -292,13 +350,27 @@ export default function LearningPath() {
           <div className="space-y-4">
             {filteredSteps.length === 0 ? (
               <div className="bg-[#121822] border border-[#1E293B] rounded-2xl p-8 text-center">
-                <CheckCircle2 className="w-8 h-8 text-slate-600 mx-auto mb-3" />
+                <Search className="w-8 h-8 text-slate-600 mx-auto mb-3" />
+
                 <p className="text-sm font-semibold text-white">
-                  No learning steps found
+                  No matching learning steps found
                 </p>
+
                 <p className="text-xs text-slate-400 mt-1">
-                  There are no skills in this status.
+                  Try another keyword or change the status filter.
                 </p>
+
+                {(searchQuery || statusFilter !== 'all') && (
+                  <button
+                    onClick={() => {
+                      setSearchQuery('');
+                      setStatusFilter('all');
+                    }}
+                    className="mt-3 px-3 py-2 rounded-lg bg-[#182619] border border-[#2E4A28] text-[#A3E635] text-xs font-semibold hover:bg-[#233824]"
+                  >
+                    Clear Search and Filters
+                  </button>
+                )}
               </div>
             ) : (
               filteredSteps.map((step) => {
