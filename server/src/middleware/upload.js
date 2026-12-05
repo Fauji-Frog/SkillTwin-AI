@@ -4,7 +4,9 @@ const fs = require('fs');
 const crypto = require('crypto');
 const env = require('../config/env');
 
-const uploadDir = path.resolve(process.cwd(), env.UPLOAD_DIR);
+const uploadDir = path.isAbsolute(env.UPLOAD_DIR)
+  ? env.UPLOAD_DIR
+  : path.resolve(__dirname, '../..', env.UPLOAD_DIR);
 if (!fs.existsSync(uploadDir)) {
   fs.mkdirSync(uploadDir, { recursive: true });
 }
@@ -28,7 +30,8 @@ const fileFilter = (req, file, cb) => {
     cb(null, true);
   } else {
     const err = new Error(`File type ${ext} is not allowed. Supported: PDF, DOCX, TXT, Code files`);
-    err.code = 'INVALID_FILE_TYPE';
+    err.statusCode = 400;
+    err.errorCode = 'INVALID_FILE_TYPE';
     cb(err, false);
   }
 };

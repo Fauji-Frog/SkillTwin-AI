@@ -119,9 +119,14 @@ async function runTests() {
   errorHandler(new Error(`Failed to connect to ${rawAtlas}`), {}, resMask, () => {});
   assert.strictEqual(resMask.statusCode, 500);
   assert(!resMask.body.error.message.includes('SuperSecretPass!'), 'errorHandler masks URI secrets in response');
-  console.log('  [PASS] errorHandler preserves { success: false, error: { code, message } } & masks URIs');
 
-  // 6. Health endpoint reports database status + fallback flag cleanly in DB_FALLBACK mode
+  const resMulter = runMockRes();
+  errorHandler({ name: 'MulterError', code: 'LIMIT_FILE_SIZE', message: 'File too large' }, {}, resMulter, () => {});
+  assert.strictEqual(resMulter.statusCode, 400);
+  assert.strictEqual(resMulter.body.error.code, 'LIMIT_FILE_SIZE');
+  console.log('  [PASS] errorHandler preserves { success: false, error: { code, message } }, masks URIs, & maps MulterError to 400');
+
+  // 6. Health endpoint & CORS PATCH preflight
   process.env.DB_FALLBACK = 'true';
   const server = await new Promise((resolve) => {
     const s = app.listen(0, '127.0.0.1', () => resolve(s));
@@ -142,7 +147,30 @@ async function runTests() {
     assert.strictEqual(typeof health.body.database.status, 'string');
     assert.strictEqual(typeof health.body.database.readyState, 'number');
     assert.strictEqual(health.body.database.fallback, true);
-    console.log('  [PASS] GET /api/health returns database telemetry cleanly');
+
+    const corsPreflight = await new Promise((resolve, reject) => {
+      const req = http.request(
+        {
+          hostname: '127.0.0.1',
+          port,
+          path: '/api/admin/users/test',
+          method: 'OPTIONS',
+          headers: {
+            Origin: 'http://localhost:5173',
+            'Access-Control-Request-Method': 'PATCH'
+          }
+        },
+        (res) => {
+          res.resume();
+          res.on('end', () => resolve({ status: res.statusCode, headers: res.headers }));
+        }
+      );
+      req.on('error', reject);
+      req.end();
+    });
+    assert(corsPreflight.status === 200 || corsPreflight.status === 204);
+    assert((corsPreflight.headers['access-control-allow-methods'] || '').includes('PATCH'));
+    console.log('  [PASS] GET /api/health & CORS PATCH preflight verified');
   } finally {
     await new Promise((resolve) => server.close(resolve));
   }

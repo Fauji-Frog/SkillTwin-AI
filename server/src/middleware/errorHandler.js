@@ -62,6 +62,17 @@ function errorHandler(err, req, res, next) {
     });
   }
 
+  // Multer upload limit / file errors
+  if (err.name === 'MulterError') {
+    return res.status(400).json({
+      success: false,
+      error: {
+        code: err.code || 'UPLOAD_ERROR',
+        message: err.message || 'File upload failed.'
+      }
+    });
+  }
+
   const statusCode = err.statusCode || 500;
   const code = err.errorCode || 'INTERNAL_SERVER_ERROR';
   const message = maskMongoUri(err.message || '') || 'An unexpected error occurred';
