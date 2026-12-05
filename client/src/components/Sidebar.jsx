@@ -13,15 +13,17 @@ import {
   Compass,
   GraduationCap,
   User,
-  Bot
+  Bot,
+  X
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
-export default function Sidebar() {
+export default function Sidebar({ mobileOpen = false, onClose = () => {} }) {
   const { user, profile, logout } = useAuth();
   const navigate = useNavigate();
 
   const handleLogout = async () => {
+    onClose();
     await logout();
     navigate('/login');
   };
@@ -52,31 +54,60 @@ export default function Sidebar() {
         .toUpperCase()
     : 'ST';
 
-  return (
-    <aside className="w-64 bg-[#0E1318] border-r border-[#1B232E] flex flex-col justify-between h-screen sticky top-0 p-4 select-none">
-      {/* Brand & User Profile */}
-      <div className="space-y-6">
-        {/* Brand Logo */}
-        <div className="flex items-center gap-3 px-2 py-1">
-          <div className="w-9 h-9 rounded-lg bg-[#A3E635] flex items-center justify-center text-black shadow-[0_0_15px_rgba(163,230,53,0.3)]">
-            <Fingerprint className="w-6 h-6 stroke-[2.4]" />
-          </div>
-          <div>
-            <div className="text-base font-bold tracking-tight text-white flex items-center gap-1.5">
-              SkillTwin
-            </div>
-            <div className="text-[10px] tracking-wider uppercase font-semibold text-slate-400">
-              AI WORKSPACE
-            </div>
-          </div>
-        </div>
+  const handleNavClick = () => {
+    onClose();
+  };
 
-        {/* User Card */}
+  return (
+    <>
+      {mobileOpen && (
         <div
-          onClick={() => navigate('/profile')}
-          className="bg-[#141B24] border border-[#202B38] rounded-xl p-3 flex items-center justify-between hover:border-[#2D3D50] transition-colors cursor-pointer group"
-          title="View & Edit Student Profile"
-        >
+          className="fixed inset-0 bg-black/60 z-30 md:hidden"
+          onClick={onClose}
+          aria-hidden="true"
+        />
+      )}
+      <aside
+        className={`fixed inset-y-0 left-0 z-40 w-64 bg-[#0E1318] border-r border-[#1B232E] flex flex-col justify-between h-screen p-4 select-none transition-transform duration-200 md:sticky md:top-0 md:translate-x-0 ${
+          mobileOpen ? 'translate-x-0' : '-translate-x-full'
+        }`}
+      >
+        {/* Brand & User Profile */}
+        <div className="space-y-6 overflow-y-auto">
+          {/* Brand Logo */}
+          <div className="flex items-center justify-between px-2 py-1">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-lg bg-[#A3E635] flex items-center justify-center text-black shadow-[0_0_15px_rgba(163,230,53,0.3)]">
+                <Fingerprint className="w-6 h-6 stroke-[2.4]" />
+              </div>
+              <div>
+                <div className="text-base font-bold tracking-tight text-white flex items-center gap-1.5">
+                  SkillTwin
+                </div>
+                <div className="text-[10px] tracking-wider uppercase font-semibold text-slate-400">
+                  AI WORKSPACE
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              className="md:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-[#141B24]"
+              aria-label="Close navigation menu"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          {/* User Card */}
+          <div
+            onClick={() => {
+              onClose();
+              navigate(isAdmin ? '/admin' : '/profile');
+            }}
+            className="bg-[#141B24] border border-[#202B38] rounded-xl p-3 flex items-center justify-between hover:border-[#2D3D50] transition-colors cursor-pointer group"
+            title={isAdmin ? 'Admin Console' : 'View & Edit Student Profile'}
+          >
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-full bg-[#1F2A38] border border-[#2D3D50] flex items-center justify-center text-xs font-bold text-[#A3E635]">
               {initials}
@@ -106,6 +137,7 @@ export default function Sidebar() {
                   key={item.to}
                   to={item.to}
                   end={item.to === '/'}
+                  onClick={handleNavClick}
                   className={({ isActive }) =>
                     `flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition-all ${
                       isActive
@@ -169,5 +201,6 @@ export default function Sidebar() {
         </button>
       </div>
     </aside>
+    </>
   );
 }

@@ -1,9 +1,9 @@
 import React from 'react';
 import { useLocation } from 'react-router-dom';
-import { Search, Bell, Info } from 'lucide-react';
+import { Search, Bell, Info, Menu } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
-export default function Navbar() {
+export default function Navbar({ onMenuToggle = () => {} }) {
   const { user } = useAuth();
   const location = useLocation();
 
@@ -44,9 +44,17 @@ export default function Navbar() {
     : 'SF';
 
   return (
-    <header className="h-16 border-b border-[#1B232E] bg-[#0E1318]/90 backdrop-blur-md sticky top-0 z-20 px-6 flex items-center justify-between">
+    <header className="h-16 border-b border-[#1B232E] bg-[#0E1318]/90 backdrop-blur-md sticky top-0 z-20 px-4 sm:px-6 flex items-center justify-between">
       {/* Breadcrumbs & Version Alert */}
-      <div className="flex items-center gap-6">
+      <div className="flex items-center gap-3 sm:gap-6">
+        <button
+          type="button"
+          onClick={onMenuToggle}
+          className="md:hidden p-2 rounded-lg text-slate-400 hover:text-white hover:bg-[#141B24] transition-colors"
+          aria-label="Open navigation menu"
+        >
+          <Menu className="w-5 h-5" />
+        </button>
         <div className="flex items-center gap-2 text-xs font-semibold text-slate-400 uppercase tracking-wider">
           <span className="text-slate-500">WORKSPACE</span>
           <span className="text-slate-600">&gt;</span>

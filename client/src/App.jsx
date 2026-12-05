@@ -19,6 +19,7 @@ import ProtectedRoute from './components/ProtectedRoute';
 
 function ProtectedLayout() {
   const { user, loading } = useAuth();
+  const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
 
   if (loading) {
     return (
@@ -38,25 +39,27 @@ function ProtectedLayout() {
   return (
     <div className="min-h-screen bg-[#0B0F14] flex text-slate-100">
       {/* Sidebar */}
-      <Sidebar />
+      <Sidebar mobileOpen={mobileMenuOpen} onClose={() => setMobileMenuOpen(false)} />
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
-        <Navbar />
-        <main className="flex-1 p-6 lg:p-8 overflow-y-auto">
+        <Navbar onMenuToggle={() => setMobileMenuOpen((prev) => !prev)} />
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto">
           <Routes>
             <Route
               path="/"
               element={user.role === 'admin' ? <Navigate to="/admin" replace /> : <Dashboard />}
             />
-            <Route path="/skills" element={<MySkills />} />
-            <Route path="/evidence" element={<Evidence />} />
-            <Route path="/jobs" element={<JobCirculars />} />
-            <Route path="/reports" element={<GapReports />} />
-            <Route path="/learning-path" element={<LearningPath />} />
-            <Route path="/assessments" element={<Assessments />} />
-            <Route path="/coach" element={<SkillCoach />} />
-            <Route path="/profile" element={<Profile />} />
+            <Route element={<ProtectedRoute allowedRoles={['student']} />}>
+              <Route path="/skills" element={<MySkills />} />
+              <Route path="/evidence" element={<Evidence />} />
+              <Route path="/jobs" element={<JobCirculars />} />
+              <Route path="/reports" element={<GapReports />} />
+              <Route path="/learning-path" element={<LearningPath />} />
+              <Route path="/assessments" element={<Assessments />} />
+              <Route path="/coach" element={<SkillCoach />} />
+              <Route path="/profile" element={<Profile />} />
+            </Route>
             <Route element={<ProtectedRoute allowedRoles={['admin']} />}>
               <Route path="/admin" element={<Admin />} />
             </Route>
