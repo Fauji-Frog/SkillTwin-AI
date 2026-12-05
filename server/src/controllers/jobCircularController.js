@@ -503,7 +503,7 @@ exports.analyzeSkillGap = async (req, res, next) => {
     const reqs = confirmedReqs;
 
     const studentSkills = await StudentSkill.find({ studentProfileId: profileId }).populate('skillId');
-    const studentEvidences = await Evidence.find({ studentProfileId: profileId, status: 'processed' });
+    const studentEvidences = await Evidence.find({ studentProfileId: profileId, status: 'processed' }).select('+extractedText');
     const evidenceChunks = await EvidenceChunk.find({ studentProfileId: profileId });
     const studentProfile = await StudentProfile.findById(profileId);
 

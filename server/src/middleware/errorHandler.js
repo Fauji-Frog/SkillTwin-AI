@@ -15,6 +15,29 @@ function errorHandler(err, req, res, next) {
     });
   }
 
+  // Mongoose validation error
+  if (err.name === 'ValidationError') {
+    const firstMessage = Object.values(err.errors || {})[0]?.message || 'Validation failed';
+    return res.status(400).json({
+      success: false,
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: firstMessage
+      }
+    });
+  }
+
+  // Mongoose invalid ObjectId / CastError
+  if (err.name === 'CastError') {
+    return res.status(400).json({
+      success: false,
+      error: {
+        code: 'INVALID_ID',
+        message: `Invalid ${err.path || 'identifier'} format.`
+      }
+    });
+  }
+
   // Zod validation error
   if (err.name === 'ZodError') {
     return res.status(400).json({

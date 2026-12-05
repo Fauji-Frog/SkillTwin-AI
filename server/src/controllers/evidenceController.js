@@ -88,7 +88,7 @@ async function recomputeReportsForStudent(profileId) {
     if (reports.length === 0) return;
 
     const studentSkills = await StudentSkill.find({ studentProfileId: profileId });
-    const studentEvidences = await Evidence.find({ studentProfileId: profileId, status: 'processed' });
+    const studentEvidences = await Evidence.find({ studentProfileId: profileId, status: 'processed' }).select('+extractedText');
     const studentChunks = await EvidenceChunk.find({ studentProfileId: profileId });
     const studentProfile = await StudentProfile.findById(profileId);
 

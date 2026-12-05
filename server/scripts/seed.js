@@ -264,10 +264,10 @@ async function seed() {
   console.log('[Seed] JSON database initialized with default skills catalog, demo profile, evidence, and sample gap analysis.');
 
   // Upsert skill catalog to MongoDB if configured
-  const mongoUri = process.env.MONGODB_URI || env.MONGODB_URI;
-  if (mongoUri) {
+  const mongoUri = env.MONGO_URI || env.MONGODB_URI || process.env.MONGO_URI || process.env.MONGODB_URI;
+  if (mongoUri && (mongoUri.startsWith('mongodb://') || mongoUri.startsWith('mongodb+srv://'))) {
     try {
-      await mongoose.connect(mongoUri, { serverSelectionTimeoutMS: 2000 });
+      await mongoose.connect(mongoUri, { serverSelectionTimeoutMS: 10000 });
       for (const s of DEFAULT_SKILLS) {
         await Skill.updateOne(
           { name: s.name },
@@ -280,6 +280,8 @@ async function seed() {
     } catch (mErr) {
       console.log(`[Seed] MongoDB sync skipped (${mErr.message}).`);
     }
+  } else {
+    console.log('[Seed] MongoDB sync skipped (no valid MONGO_URI configured).');
   }
 }
 

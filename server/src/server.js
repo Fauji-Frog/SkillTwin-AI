@@ -1,6 +1,6 @@
 const app = require('./app');
 const env = require('./config/env');
-const { connectDB } = require('./config/db');
+const { connectDB, mongoose } = require('./config/db');
 
 async function startServer() {
   await connectDB();
@@ -10,12 +10,27 @@ async function startServer() {
     console.log(`[SkillTwin Server] Health check: http://localhost:${env.PORT}/api/health`);
   });
 
-  process.on('SIGTERM', () => {
-    console.log('SIGTERM signal received: closing HTTP server');
-    server.close(() => {
+  const shutdown = (signal) => {
+    console.log(`${signal} signal received: closing HTTP server`);
+    server.close(async () => {
+      try {
+        if (mongoose.connection.readyState !== 0) {
+          await mongoose.connection.close();
+          console.log('[Database] MongoDB connection closed');
+        }
+      } catch (err) {
+        console.error('[Database] Error closing MongoDB connection:', err.message);
+      }
       console.log('HTTP server closed');
+      process.exit(0);
     });
-  });
+  };
+
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
 }
 
-startServer();
+startServer().catch((err) => {
+  console.error('[SkillTwin Server] Startup aborted:', err.message);
+  process.exit(1);
+});
