@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import {
   FileCheck,
@@ -12,8 +13,7 @@ import {
   RefreshCw,
   Eye,
   X,
-  Layers,
-  HelpCircle
+  Layers
 } from 'lucide-react';
 import api from '../api/client';
 import SkillSelector from '../components/SkillSelector';
@@ -44,11 +44,18 @@ export default function Evidence() {
   async function loadData() {
     setLoading(true);
     setError('');
+
     try {
-      const [evRes, skRes] = await Promise.all([api.get('/evidence'), api.get('/skills')]);
+      const [evRes, skRes] = await Promise.all([
+        api.get('/evidence'),
+        api.get('/skills')
+      ]);
+
       if (evRes.success) setEvidenceList(evRes.data);
+
       if (skRes.success) {
         setSkills(skRes.data);
+
         if (skRes.data.length > 0 && !selectedSkillId) {
           setSelectedSkillId(skRes.data[0]._id || skRes.data[0].id);
         }
@@ -62,20 +69,24 @@ export default function Evidence() {
 
   async function handleUpload(e) {
     e.preventDefault();
+
     const useCustom = isCustomMode || skills.length === 0;
 
     if (!file) {
       setError('Please select a file to upload.');
       return;
     }
+
     if (useCustom && !customSkillName.trim()) {
       setError('Please write which skill this file proves.');
       return;
     }
+
     if (!useCustom && !selectedSkillId) {
       setError('Please choose which skill this file proves or switch to write a custom skill.');
       return;
     }
+
     if (description.trim().length < 10) {
       setError('Please provide a specific description of your personal contribution (at least 10 characters).');
       return;
@@ -87,11 +98,13 @@ export default function Evidence() {
 
     const formData = new FormData();
     formData.append('file', file);
+
     if (useCustom) {
       formData.append('skillName', customSkillName.trim());
     } else {
       formData.append('skillId', selectedSkillId);
     }
+
     formData.append('title', title || file.name);
     formData.append('description', description);
     formData.append('evidenceType', evidenceType);
@@ -100,17 +113,38 @@ export default function Evidence() {
       const res = await api.post('/evidence', formData, {
         headers: { 'Content-Type': 'multipart/form-data' }
       });
+
       if (res.success) {
-        setSuccess(`Evidence "${res.data.title}" uploaded & processed! Extracted ${res.data.chunkCount || 0} text chunks.`);
+        const status = res.data.status || 'processing';
+
+        if (status === 'processed') {
+          setSuccess(
+            `Evidence "${res.data.title}" uploaded and processed successfully! Extracted ${res.data.chunkCount || 0} text chunks.`
+          );
+        } else if (status === 'processing') {
+          setSuccess(
+            `Evidence "${res.data.title}" uploaded successfully. Text extraction is still processing. Please refresh to check the latest status.`
+          );
+        } else if (status === 'unsupported') {
+          setSuccess(
+            `Evidence "${res.data.title}" uploaded, but this file format is not supported for text extraction.`
+          );
+        } else {
+          setSuccess(
+            `Evidence "${res.data.title}" uploaded, but text extraction could not be completed.`
+          );
+        }
+
         setFile(null);
         setTitle('');
         setDescription('');
         setCustomSkillName('');
         setIsCustomMode(false);
-        // Reset file input element
+
         const fileInput = document.getElementById('file-upload');
         if (fileInput) fileInput.value = '';
-        loadData();
+
+        await loadData();
       }
     } catch (err) {
       setError(err.message || 'File upload failed');
@@ -121,8 +155,10 @@ export default function Evidence() {
 
   async function handleView(id) {
     setLoadingView(true);
+
     try {
       const res = await api.get(`/evidence/${id}`);
+
       if (res.success && res.data) {
         setViewingEvidence(res.data);
       }
@@ -137,10 +173,18 @@ export default function Evidence() {
     if (!window.confirm('Are you sure you want to delete this evidence artifact? This will remove its extracted text chunks and update your gap reports.')) {
       return;
     }
+
     try {
       await api.delete(`/evidence/${id}`);
-      setEvidenceList((prev) => prev.filter((e) => (e.id || e._id) !== id));
-      if (viewingEvidence && (viewingEvidence.id === id || viewingEvidence._id === id)) {
+
+      setEvidenceList((prev) =>
+        prev.filter((e) => (e.id || e._id) !== id)
+      );
+
+      if (
+        viewingEvidence &&
+        (viewingEvidence.id === id || viewingEvidence._id === id)
+      ) {
         setViewingEvidence(null);
       }
     } catch (err) {
@@ -152,9 +196,11 @@ export default function Evidence() {
     if (['.js', '.jsx', '.ts', '.tsx', '.py', '.java', '.sql', '.json'].includes(ext)) {
       return <FileCode className="w-5 h-5 text-amber-400" />;
     }
+
     if (['.pdf', '.docx', '.txt', '.md'].includes(ext)) {
       return <FileText className="w-5 h-5 text-sky-400" />;
     }
+
     return <File className="w-5 h-5 text-slate-400" />;
   };
 
@@ -163,7 +209,10 @@ export default function Evidence() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-white tracking-tight">Evidence Repository</h1>
+          <h1 className="text-2xl font-bold text-white tracking-tight">
+            Evidence Repository
+          </h1>
+
           <p className="text-xs text-slate-400 mt-1">
             Upload course reports, lab assignments, and project code to substantiate your skills.
           </p>
@@ -171,10 +220,11 @@ export default function Evidence() {
 
         <button
           onClick={loadData}
-          className="self-start sm:self-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#141B24] border border-[#202B38] text-xs font-semibold text-slate-300 hover:text-white transition-colors"
+          disabled={loading}
+          className="self-start sm:self-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#141B24] border border-[#202B38] text-xs font-semibold text-slate-300 hover:text-white transition-colors disabled:opacity-50"
         >
-          <RefreshCw className="w-3.5 h-3.5" />
-          <span>Refresh</span>
+          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+          <span>{loading ? 'Refreshing...' : 'Refresh'}</span>
         </button>
       </div>
 
@@ -201,7 +251,6 @@ export default function Evidence() {
 
         <form onSubmit={handleUpload} className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {/* Target Skill */}
             <SkillSelector
               label="Target Skill Proven"
               required
@@ -215,11 +264,11 @@ export default function Evidence() {
               loading={loading}
             />
 
-            {/* Artifact Type */}
             <div>
               <label className="block text-[11px] font-medium text-slate-300 mb-1.5">
                 Evidence Type
               </label>
+
               <select
                 value={evidenceType}
                 onChange={(e) => setEvidenceType(e.target.value)}
@@ -232,11 +281,11 @@ export default function Evidence() {
               </select>
             </div>
 
-            {/* Title */}
             <div>
               <label className="block text-[11px] font-medium text-slate-300 mb-1.5">
                 Artifact Title (Optional)
               </label>
+
               <input
                 type="text"
                 value={title}
@@ -253,8 +302,12 @@ export default function Evidence() {
               <span>
                 Personal Contribution ("What did <span className="italic font-bold">you</span> specifically do?") <span className="text-[#A3E635]">*</span>
               </span>
-              <span className="text-[10px] text-slate-500">Min 10 chars, max 500 chars</span>
+
+              <span className="text-[10px] text-slate-500">
+                Min 10 chars, max 500 chars
+              </span>
             </label>
+
             <textarea
               rows={2}
               value={description}
@@ -271,6 +324,7 @@ export default function Evidence() {
             <label className="block text-[11px] font-medium text-slate-300 mb-1.5">
               Select Document or Code File <span className="text-[#A3E635]">*</span>
             </label>
+
             <div className="border-2 border-dashed border-[#1E293B] hover:border-[#A3E635]/50 rounded-xl p-4 text-center cursor-pointer bg-[#0A0E13] transition-colors">
               <input
                 type="file"
@@ -279,11 +333,14 @@ export default function Evidence() {
                 className="hidden"
                 accept=".pdf,.docx,.txt,.js,.jsx,.ts,.tsx,.py,.java,.sql,.json,.md"
               />
+
               <label htmlFor="file-upload" className="cursor-pointer block">
                 <Upload className="w-6 h-6 text-[#A3E635] mx-auto mb-1.5" />
+
                 <span className="text-xs font-semibold text-white block">
                   {file ? file.name : 'Click to browse or drop file here'}
                 </span>
+
                 <span className="text-[10px] text-slate-500 mt-1 block">
                   Supported: PDF, DOCX, TXT, Code files (.js, .py, .java, .sql) (Max 10MB)
                 </span>
@@ -318,7 +375,11 @@ export default function Evidence() {
           <span>Submitted Evidence Artifacts ({evidenceList.length})</span>
         </h2>
 
-        {evidenceList.length === 0 ? (
+        {loading && evidenceList.length === 0 ? (
+          <div className="text-center py-12 text-slate-500 text-xs">
+            Loading evidence...
+          </div>
+        ) : evidenceList.length === 0 ? (
           <div className="text-center py-12 text-slate-500 text-xs">
             No evidence files uploaded yet. Submit your project code or reports above.
           </div>
@@ -328,6 +389,7 @@ export default function Evidence() {
               const itemId = item.id || item._id;
               const skillName = item.skill?.name || item.skillName || 'General';
               const isProcessed = item.status === 'processed';
+              const isProcessing = item.status === 'processing';
 
               return (
                 <div
@@ -341,10 +403,20 @@ export default function Evidence() {
 
                     <div>
                       <div className="flex items-center gap-2.5 flex-wrap">
-                        <span className="text-xs font-bold text-white">{item.title}</span>
+                        <span className="text-xs font-bold text-white">
+                          {item.title}
+                        </span>
+
                         <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#182619] border border-[#2E4A28] text-[#A3E635]">
                           {skillName}
                         </span>
+
+                        {isProcessing && (
+                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-sky-500/10 text-sky-300 border border-sky-500/20 flex items-center gap-1">
+                            <Clock className="w-3 h-3 animate-spin" />
+                            <span>Processing...</span>
+                          </span>
+                        )}
 
                         {isProcessed && (
                           <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#182619] text-[#A3E635] border border-[#2E4A28] flex items-center gap-1">
@@ -370,12 +442,22 @@ export default function Evidence() {
                         {item.description}
                       </div>
 
-                      <div className="flex items-center gap-3 mt-2 text-[10px] text-slate-500">
-                        <span>Original: <span className="font-mono text-slate-400">{item.originalName}</span></span>
+                      <div className="flex items-center gap-3 mt-2 text-[10px] text-slate-500 flex-wrap">
+                        <span>
+                          Original: <span className="font-mono text-slate-400">{item.originalName}</span>
+                        </span>
+
                         <span>•</span>
-                        <span>Size: <span className="font-mono text-slate-400">{item.sizeBytes ? `${Math.round(item.sizeBytes / 1024)} KB` : 'Local file'}</span></span>
+
+                        <span>
+                          Size: <span className="font-mono text-slate-400">{item.sizeBytes ? `${Math.round(item.sizeBytes / 1024)} KB` : 'Local file'}</span>
+                        </span>
+
                         <span>•</span>
-                        <span>Chunks: <span className="font-mono text-[#A3E635] font-bold">{item.chunkCount || 0}</span></span>
+
+                        <span>
+                          Chunks: <span className="font-mono text-[#A3E635] font-bold">{item.chunkCount || 0}</span>
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -383,7 +465,8 @@ export default function Evidence() {
                   <div className="flex items-center justify-between md:justify-end gap-2 shrink-0">
                     <button
                       onClick={() => handleView(itemId)}
-                      className="px-2.5 py-1.5 rounded-lg bg-[#141B24] border border-[#202B38] text-xs font-semibold text-slate-300 hover:text-white hover:border-[#A3E635]/40 flex items-center gap-1.5 transition-colors"
+                      disabled={loadingView}
+                      className="px-2.5 py-1.5 rounded-lg bg-[#141B24] border border-[#202B38] text-xs font-semibold text-slate-300 hover:text-white hover:border-[#A3E635]/40 flex items-center gap-1.5 transition-colors disabled:opacity-50"
                       title="View extracted text and chunks"
                     >
                       <Eye className="w-3.5 h-3.5 text-[#A3E635]" />
@@ -409,6 +492,7 @@ export default function Evidence() {
       {viewingEvidence && (
         <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="bg-[#121822] border border-[#1E293B] rounded-2xl w-full max-w-3xl max-h-[85vh] flex flex-col overflow-hidden shadow-2xl">
+
             {/* Modal Header */}
             <div className="p-5 border-b border-[#1E293B] flex items-center justify-between bg-[#0E1318]">
               <div>
@@ -416,10 +500,12 @@ export default function Evidence() {
                   <FileText className="w-4 h-4 text-[#A3E635]" />
                   <span>{viewingEvidence.title}</span>
                 </h3>
+
                 <div className="text-xs text-slate-400 mt-0.5">
                   Proving Skill: <span className="text-[#A3E635] font-semibold">{viewingEvidence.skill?.name || viewingEvidence.skillName}</span> | File: <span className="font-mono">{viewingEvidence.originalName}</span>
                 </div>
               </div>
+
               <button
                 onClick={() => setViewingEvidence(null)}
                 className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-[#1A2330] transition-colors"
@@ -438,6 +524,7 @@ export default function Evidence() {
                     {viewingEvidence.status}
                   </div>
                 </div>
+
                 <div className="bg-[#0A0E13] border border-[#1E293B] p-3 rounded-xl">
                   <div className="text-[10px] text-slate-500 uppercase font-semibold">Stored Chunks</div>
                   <div className="text-xs font-bold text-white mt-0.5 flex items-center gap-1">
@@ -445,6 +532,7 @@ export default function Evidence() {
                     <span>{viewingEvidence.chunkCount || viewingEvidence.chunks?.length || 0} Chunks</span>
                   </div>
                 </div>
+
                 <div className="bg-[#0A0E13] border border-[#1E293B] p-3 rounded-xl">
                   <div className="text-[10px] text-slate-500 uppercase font-semibold">File Size</div>
                   <div className="text-xs font-bold text-white mt-0.5">
@@ -458,6 +546,7 @@ export default function Evidence() {
                 <h4 className="text-xs font-bold text-slate-300 uppercase tracking-wider mb-1.5">
                   Personal Contribution Statement
                 </h4>
+
                 <div className="bg-[#0A0E13] border border-[#1E293B] p-3 rounded-xl text-xs text-slate-300 leading-relaxed">
                   {viewingEvidence.description}
                 </div>
@@ -467,6 +556,7 @@ export default function Evidence() {
               <div>
                 <h4 className="text-xs font-bold text-slate-300 uppercase tracking-wider mb-1.5 flex items-center justify-between">
                   <span>Actual Extracted Text Chunks in EvidenceChunk Collection</span>
+
                   <span className="text-[10px] text-[#A3E635] font-mono">
                     {viewingEvidence.chunks?.length || 0} chunk(s) stored
                   </span>
@@ -481,9 +571,15 @@ export default function Evidence() {
                       >
                         <div className="text-[10px] text-[#A3E635] font-bold mb-1 flex items-center justify-between">
                           <span>Chunk #{chk.index !== undefined ? chk.index + 1 : idx + 1}</span>
-                          <span className="text-slate-500 font-normal">{(chk.text || '').length} chars</span>
+
+                          <span className="text-slate-500 font-normal">
+                            {(chk.text || '').length} chars
+                          </span>
                         </div>
-                        <div className="text-slate-300 whitespace-pre-wrap">{chk.text}</div>
+
+                        <div className="text-slate-300 whitespace-pre-wrap">
+                          {chk.text}
+                        </div>
                       </div>
                     ))}
                   </div>
