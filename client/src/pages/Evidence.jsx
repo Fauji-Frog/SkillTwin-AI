@@ -9,6 +9,7 @@ import {
   Trash2,
   FileCode,
   File,
+  Image as ImageIcon,
   RefreshCw,
   Eye,
   X,
@@ -101,7 +102,11 @@ export default function Evidence() {
         headers: { 'Content-Type': 'multipart/form-data' }
       });
       if (res.success) {
-        setSuccess(`Evidence "${res.data.title}" uploaded & processed! Extracted ${res.data.chunkCount || 0} text chunks.`);
+        if (res.data?.status === 'processed') {
+          setSuccess(`Evidence "${res.data.title}" uploaded & processed! Extracted ${res.data.chunkCount || 0} text chunks.`);
+        } else {
+          setError(res.data?.statusMessage || `Evidence "${res.data?.title || file.name}" uploaded, but readable text could not be extracted.`);
+        }
         setFile(null);
         setTitle('');
         setDescription('');
@@ -151,6 +156,9 @@ export default function Evidence() {
   const getFileIcon = (ext) => {
     if (['.js', '.jsx', '.ts', '.tsx', '.py', '.java', '.sql', '.json'].includes(ext)) {
       return <FileCode className="w-5 h-5 text-amber-400" />;
+    }
+    if (['.jpg', '.jpeg', '.png'].includes(ext)) {
+      return <ImageIcon className="w-5 h-5 text-emerald-400" />;
     }
     if (['.pdf', '.docx', '.txt', '.md'].includes(ext)) {
       return <FileText className="w-5 h-5 text-sky-400" />;
@@ -277,7 +285,7 @@ export default function Evidence() {
                 id="file-upload"
                 onChange={(e) => setFile(e.target.files[0] || null)}
                 className="hidden"
-                accept=".pdf,.docx,.txt,.js,.jsx,.ts,.tsx,.py,.java,.sql,.json,.md"
+                accept=".pdf,.docx,.txt,.js,.jsx,.ts,.tsx,.py,.java,.sql,.json,.md,.jpg,.jpeg,.png"
               />
               <label htmlFor="file-upload" className="cursor-pointer block">
                 <Upload className="w-6 h-6 text-[#A3E635] mx-auto mb-1.5" />
@@ -285,7 +293,7 @@ export default function Evidence() {
                   {file ? file.name : 'Click to browse or drop file here'}
                 </span>
                 <span className="text-[10px] text-slate-500 mt-1 block">
-                  Supported: PDF, DOCX, TXT, Code files (.js, .py, .java, .sql) (Max 10MB)
+                  Supported: PDF, DOCX, TXT, Code files (.js, .py, .java, .sql), Images (.jpg, .jpeg, .png) (Max 10MB, Images 5MB)
                 </span>
               </label>
             </div>
@@ -493,7 +501,7 @@ export default function Evidence() {
                   </div>
                 ) : (
                   <div className="bg-[#0A0E13] border border-[#1E293B] p-4 rounded-xl text-center text-xs text-slate-500">
-                    No extracted text chunks stored for this item.
+                    {viewingEvidence.statusMessage || 'No extracted text chunks stored for this item.'}
                   </div>
                 )}
               </div>

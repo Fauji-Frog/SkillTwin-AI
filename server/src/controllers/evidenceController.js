@@ -12,6 +12,12 @@ const StudentProfile = require('../models/StudentProfile');
 const { extractTextFromFile, chunkText, runGapAnalysis } = require('../services/aiService');
 const { evaluateEligibility } = require('../services/eligibilityService');
 const { embedText, findBestChunks } = require('../services/ragService');
+const {
+  MAX_IMAGE_BYTES,
+  isImageExtension,
+  isImageMime,
+  isImageFile
+} = require('../services/imageProcessor');
 const { resolveOrCreateSkill } = require('../services/skillCatalogService');
 const { readDb, writeDb, generateId } = require('../services/store');
 
@@ -181,7 +187,36 @@ exports.uploadEvidence = async (req, res, next) => {
     const ext = path.extname(file.originalname).toLowerCase();
     const filePath = file.path;
 
-    // Execute genuine text extraction
+    // Validate image extension, MIME type, and 5 MB image size limit
+    if (isImageFile(ext, file.mimetype)) {
+      if (!isImageExtension(ext) || (file.mimetype && !isImageMime(file.mimetype))) {
+        if (filePath && fs.existsSync(filePath)) {
+          try { fs.unlinkSync(filePath); } catch (_) {}
+        }
+        return res.status(400).json({
+          success: false,
+          error: {
+            code: 'UNSUPPORTED_IMAGE_FORMAT',
+            message: 'Unsupported image format. Only JPG, JPEG, and PNG images are supported.'
+          }
+        });
+      }
+
+      if (file.size > MAX_IMAGE_BYTES) {
+        if (filePath && fs.existsSync(filePath)) {
+          try { fs.unlinkSync(filePath); } catch (_) {}
+        }
+        return res.status(400).json({
+          success: false,
+          error: {
+            code: 'IMAGE_TOO_LARGE',
+            message: 'Image files must not exceed 5 MB.'
+          }
+        });
+      }
+    }
+
+    // Execute genuine text extraction (documents, code, or image OCR)
     const extractionResult = await extractTextFromFile(filePath, file.mimetype, ext);
     const extractedText = extractionResult.text || '';
     const status = extractionResult.status;

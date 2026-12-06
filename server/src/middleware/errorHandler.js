@@ -50,6 +50,17 @@ function errorHandler(err, req, res, next) {
     });
   }
 
+  // Multer file upload errors
+  if (err.code === 'LIMIT_FILE_SIZE') {
+    return res.status(400).json({
+      success: false,
+      error: {
+        code: 'FILE_TOO_LARGE',
+        message: 'Uploaded file exceeds the maximum allowed file size limit.'
+      }
+    });
+  }
+
   // JWT errors
   if (err.name === 'JsonWebTokenError' || err.name === 'TokenExpiredError') {
     return res.status(401).json({

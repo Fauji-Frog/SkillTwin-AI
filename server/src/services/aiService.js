@@ -3,6 +3,7 @@ const path = require('path');
 const crypto = require('crypto');
 const pdf = require('pdf-parse');
 const mammoth = require('mammoth');
+const { isImageExtension, extractTextFromImage } = require('./imageProcessor');
 
 /**
  * Extracts plain text from an uploaded evidence or circular file
@@ -60,11 +61,16 @@ const extractTextFromFile = async (filePath, mimeType, extension) => {
       }
     }
 
+    // 4. Image Evidence (JPG, JPEG, PNG via Tesseract.js OCR)
+    if (isImageExtension(ext)) {
+      return await extractTextFromImage(filePath, mimeType, ext);
+    }
+
     // Unsupported format
     return {
       status: 'unsupported',
       text: '',
-      message: `Unsupported file format '${ext}'. Please upload PDF, DOCX, TXT, or source code files.`
+      message: `Unsupported file format '${ext}'. Please upload PDF, DOCX, TXT, source code, or JPG/JPEG/PNG image files.`
     };
   } catch (err) {
     return { status: 'failed', text: '', message: err.message };
