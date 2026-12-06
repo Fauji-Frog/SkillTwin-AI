@@ -8,11 +8,27 @@ import {
   BookOpen,
   ArrowRight,
   Code,
-  Award,
-  Sparkles,
-  AlertCircle
+  AlertCircle,
+  GraduationCap,
+  Layers,
+  ListFilter,
+  Search,
+  X
 } from 'lucide-react';
 import api from '../api/client';
+
+const RESOURCE_TYPE_LABELS = {
+  documentation: 'Documentation',
+  tutorial: 'Tutorial',
+  guide: 'Guide',
+  practice: 'Practice',
+  book: 'Book',
+  course: 'Course'
+};
+
+function getResourceLabel(type) {
+  return RESOURCE_TYPE_LABELS[type] || 'Learning Resource';
+}
 
 export default function LearningPath() {
   const [searchParams] = useSearchParams();
@@ -23,6 +39,8 @@ export default function LearningPath() {
   const [learningPath, setLearningPath] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
     loadReports();
@@ -85,8 +103,37 @@ export default function LearningPath() {
   }
 
   const completedCount = learningPath?.steps?.filter((s) => s.status === 'done').length || 0;
-  const totalCount = learningPath?.steps?.length || 1;
-  const progressPercent = Math.round((completedCount / totalCount) * 100);
+  const inProgressCount = learningPath?.steps?.filter((s) => s.status === 'in_progress').length || 0;
+  const totalCount = learningPath?.steps?.length || 0;
+  const todoCount = Math.max(0, totalCount - completedCount - inProgressCount);
+  const progressPercent = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
+
+  const filteredSteps = (learningPath?.steps || []).filter((step) => {
+    let matchesStatus = true;
+    if (statusFilter === 'todo') {
+      matchesStatus = !step.status || step.status === 'todo';
+    } else if (statusFilter === 'in_progress') {
+      matchesStatus = step.status === 'in_progress';
+    } else if (statusFilter === 'done') {
+      matchesStatus = step.status === 'done';
+    }
+
+    const query = searchQuery.trim().toLowerCase();
+    const matchesSearch =
+      !query ||
+      (step.title || '').toLowerCase().includes(query) ||
+      (step.skillName || '').toLowerCase().includes(query) ||
+      (step.description || '').toLowerCase().includes(query);
+
+    return matchesStatus && matchesSearch;
+  });
+
+  const filters = [
+    { id: 'all', label: 'All Skills', count: totalCount, icon: ListFilter },
+    { id: 'todo', label: 'To Do', count: todoCount, icon: Clock },
+    { id: 'in_progress', label: 'In Progress', count: inProgressCount, icon: Clock },
+    { id: 'done', label: 'Completed', count: completedCount, icon: CheckCircle2 }
+  ];
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto">
@@ -184,108 +231,211 @@ export default function LearningPath() {
             )}
           </div>
 
+          {/* Search Learning Steps */}
+          <div className="bg-[#121822] border border-[#1E293B] rounded-2xl p-4">
+            <div className="flex items-center gap-2 mb-3">
+              <Search className="w-4 h-4 text-[#A3E635]" />
+              <h3 className="text-xs font-bold text-white">Search Learning Steps</h3>
+            </div>
+            <div className="relative">
+              <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search by skill name, title or description..."
+                className="w-full bg-[#0A0E13] border border-[#1E293B] rounded-xl py-2.5 pl-10 pr-10 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-[#A3E635] transition-colors"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                  title="Clear search"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+            {searchQuery.trim() && (
+              <p className="text-[10px] text-slate-400 mt-2">
+                Found {filteredSteps.length} matching learning step(s)
+              </p>
+            )}
+          </div>
+
+          {/* Status Filters */}
+          <div className="bg-[#121822] border border-[#1E293B] rounded-2xl p-4">
+            <div className="flex items-center gap-2 mb-3">
+              <ListFilter className="w-4 h-4 text-[#A3E635]" />
+              <h3 className="text-xs font-bold text-white">Filter Learning Steps</h3>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {filters.map((filter) => {
+                const Icon = filter.icon;
+                const isActive = statusFilter === filter.id;
+                return (
+                  <button
+                    key={filter.id}
+                    type="button"
+                    onClick={() => setStatusFilter(filter.id)}
+                    className={`flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-xs font-semibold transition-all ${
+                      isActive
+                        ? 'bg-[#24351D] border-[#A3E635] text-[#A3E635]'
+                        : 'bg-[#0A0E13] border-[#1E293B] text-slate-400 hover:text-white hover:border-slate-500'
+                    }`}
+                  >
+                    <span className="flex items-center gap-1.5">
+                      <Icon className="w-3.5 h-3.5" />
+                      {filter.label}
+                    </span>
+                    <span>{filter.count}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           {/* Sequential Step Timeline */}
           <div className="space-y-4">
-            {learningPath.steps.map((step, idx) => {
-              const isDone = step.status === 'done';
-              const isInProgress = step.status === 'in_progress';
+            {filteredSteps.length === 0 ? (
+              <div className="bg-[#121822] border border-[#1E293B] rounded-2xl p-8 text-center">
+                <Search className="w-8 h-8 text-slate-600 mx-auto mb-3" />
+                <p className="text-sm font-semibold text-white">No matching learning steps found</p>
+                <p className="text-xs text-slate-400 mt-1">
+                  Try another keyword or change the status filter.
+                </p>
+                {(searchQuery || statusFilter !== 'all') && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchQuery('');
+                      setStatusFilter('all');
+                    }}
+                    className="mt-3 px-3 py-2 rounded-lg bg-[#182619] border border-[#2E4A28] text-[#A3E635] text-xs font-semibold hover:bg-[#233824]"
+                  >
+                    Clear Search and Filters
+                  </button>
+                )}
+              </div>
+            ) : (
+              filteredSteps.map((step) => {
+                const idx = learningPath.steps.indexOf(step);
+                const isDone = step.status === 'done';
+                const isInProgress = step.status === 'in_progress';
+                const resourceType = step.resourceType || 'documentation';
+                const level = step.level || 'Beginner';
 
-              return (
-                <div
-                  key={step.id || step._id || idx}
-                  className={`border rounded-2xl p-5 transition-all ${
-                    isDone
-                      ? 'bg-[#101712] border-[#203322]'
-                      : isInProgress
-                      ? 'bg-[#121B24] border-[#22394D]'
-                      : 'bg-[#121822] border-[#1E293B]'
-                  }`}
-                >
-                  <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
-                    <div className="flex items-start gap-3.5">
-                      {/* Step Number & Checkbox */}
-                      <button
-                        onClick={() => handleStatusToggle(step)}
-                        className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5 font-mono text-xs font-bold transition-all ${
-                          isDone
-                            ? 'bg-[#A3E635] text-black shadow-[0_0_12px_rgba(163,230,53,0.3)]'
-                            : isInProgress
-                            ? 'bg-sky-500/20 text-sky-400 border border-sky-500/40'
-                            : 'bg-[#1A232E] text-slate-400 hover:text-white border border-[#243040]'
-                        }`}
-                        title="Click to toggle status (Todo -> In Progress -> Done)"
-                      >
-                        {isDone ? <CheckCircle2 className="w-4 h-4 stroke-[2.5]" /> : idx + 1}
-                      </button>
+                return (
+                  <div
+                    key={step.id || step._id || idx}
+                    className={`border rounded-2xl p-5 transition-all ${
+                      isDone
+                        ? 'bg-[#101712] border-[#203322]'
+                        : isInProgress
+                        ? 'bg-[#121B24] border-[#22394D]'
+                        : 'bg-[#121822] border-[#1E293B]'
+                    }`}
+                  >
+                    <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
+                      <div className="flex items-start gap-3.5">
+                        {/* Step Number & Checkbox */}
+                        <button
+                          onClick={() => handleStatusToggle(step)}
+                          className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5 font-mono text-xs font-bold transition-all ${
+                            isDone
+                              ? 'bg-[#A3E635] text-black shadow-[0_0_12px_rgba(163,230,53,0.3)]'
+                              : isInProgress
+                              ? 'bg-sky-500/20 text-sky-400 border border-sky-500/40'
+                              : 'bg-[#1A232E] text-slate-400 hover:text-white border border-[#243040]'
+                          }`}
+                          title="Click to toggle status (Todo -> In Progress -> Done)"
+                        >
+                          {isDone ? <CheckCircle2 className="w-4 h-4 stroke-[2.5]" /> : idx + 1}
+                        </button>
 
-                      <div>
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <h3 className={`text-sm font-bold ${isDone ? 'line-through text-slate-400' : 'text-white'}`}>
-                            {step.title}
-                          </h3>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <h3 className={`text-sm font-bold ${isDone ? 'line-through text-slate-400' : 'text-white'}`}>
+                              {step.title}
+                            </h3>
 
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#182619] border border-[#2E4A28] text-[#A3E635]">
-                            {step.skillName}
-                          </span>
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#182619] border border-[#2E4A28] text-[#A3E635]">
+                              {step.skillName}
+                            </span>
 
-                          <span
-                            className={`text-[9px] font-bold px-2 py-0.5 rounded-full uppercase ${
-                              step.gapType === 'gap'
-                                ? 'bg-rose-500/10 text-rose-400 border border-rose-500/20'
-                                : step.gapType === 'missing_evidence'
-                                ? 'bg-orange-500/10 text-orange-400 border border-orange-500/20'
-                                : 'bg-amber-500/10 text-amber-300 border border-amber-500/20'
-                            }`}
-                          >
-                            {step.gapType.replace('_', ' ')}
-                          </span>
-                        </div>
+                            <span
+                              className={`text-[9px] font-bold px-2 py-0.5 rounded-full uppercase ${
+                                step.gapType === 'gap'
+                                  ? 'bg-rose-500/10 text-rose-400 border border-rose-500/20'
+                                  : step.gapType === 'missing_evidence'
+                                  ? 'bg-orange-500/10 text-orange-400 border border-orange-500/20'
+                                  : 'bg-amber-500/10 text-amber-300 border border-amber-500/20'
+                              }`}
+                            >
+                              {(step.gapType || 'gap').replace('_', ' ')}
+                            </span>
+                          </div>
 
-                        <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-                          {step.description}
-                        </p>
+                          {/* Level and Resource Type Badges */}
+                          <div className="flex flex-wrap items-center gap-2 mt-2">
+                            <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold px-2.5 py-1 rounded-lg bg-sky-500/10 border border-sky-500/20 text-sky-300">
+                              <GraduationCap className="w-3.5 h-3.5" />
+                              Level: {level}
+                            </span>
 
-                        {/* Practice Mini-Project Task */}
-                        {step.practiceTask && (
-                          <div className="mt-3 p-3 rounded-xl bg-[#0A0E13] border border-[#1A232E] flex items-start gap-2.5">
-                            <Code className="w-4 h-4 text-[#A3E635] shrink-0 mt-0.5" />
-                            <div>
-                              <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                                Practice Project Task
-                              </div>
-                              <div className="text-xs text-slate-300 font-mono mt-0.5 leading-snug">
-                                {step.practiceTask}
+                            <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold px-2.5 py-1 rounded-lg bg-violet-500/10 border border-violet-500/20 text-violet-300">
+                              <Layers className="w-3.5 h-3.5" />
+                              Type: {getResourceLabel(resourceType)}
+                            </span>
+                          </div>
+
+                          <p className="text-xs text-slate-400 mt-2 leading-relaxed">
+                            {step.description}
+                          </p>
+
+                          {/* Practice Mini-Project Task */}
+                          {step.practiceTask && (
+                            <div className="mt-3 p-3 rounded-xl bg-[#0A0E13] border border-[#1A232E] flex items-start gap-2.5">
+                              <Code className="w-4 h-4 text-[#A3E635] shrink-0 mt-0.5" />
+                              <div>
+                                <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                                  Practice Project Task
+                                </div>
+                                <div className="text-xs text-slate-300 font-mono mt-0.5 leading-snug">
+                                  {step.practiceTask}
+                                </div>
                               </div>
                             </div>
-                          </div>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Right Action: External Resource Link */}
+                      <div className="flex items-center gap-2.5 shrink-0 self-end md:self-center">
+                        {step.url ? (
+                          <a
+                            href={step.url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#182619] border border-[#2E4A28] text-[#A3E635] text-xs font-semibold hover:bg-[#233824] transition-colors"
+                          >
+                            <BookOpen className="w-3.5 h-3.5" />
+                            <span>{getResourceLabel(resourceType)}</span>
+                            <ExternalLink className="w-3 h-3" />
+                          </a>
+                        ) : (
+                          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#141B24] border border-[#202B38] text-slate-400 text-xs font-medium">
+                            <Clock className="w-3.5 h-3.5" />
+                            <span>Practice Task Only</span>
+                          </span>
                         )}
                       </div>
                     </div>
-
-                    {/* Right Action: External Resource Link */}
-                    <div className="flex items-center gap-2.5 shrink-0 self-end md:self-center">
-                      {step.url ? (
-                        <a
-                          href={step.url}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#182619] border border-[#2E4A28] text-[#A3E635] text-xs font-semibold hover:bg-[#233824] transition-colors"
-                        >
-                          <BookOpen className="w-3.5 h-3.5" />
-                          <span>Documentation</span>
-                          <ExternalLink className="w-3 h-3" />
-                        </a>
-                      ) : (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#141B24] border border-[#202B38] text-slate-400 text-xs font-medium">
-                          <Clock className="w-3.5 h-3.5" />
-                          <span>Practice Task Only</span>
-                        </span>
-                      )}
-                    </div>
                   </div>
-                </div>
-              );
-            })}
+                );
+              })
+            )}
           </div>
         </>
       )}
